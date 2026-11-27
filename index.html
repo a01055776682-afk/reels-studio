@@ -1,0 +1,2804 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F3FF">
+<title>릴스 스튜디오 · 자막 &amp; 컷편집</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&family=Jua&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@400;700;900&family=Sunflower:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#F7F3FF; --bg2:#EFE8FF; --card:#FFFFFF; --card2:#FBF9FF;
+  --ink:#241E3B; --muted:#7B729A; --line:#E9E2FA;
+  --accent:#7C4DFF; --accent2:#B388FF; --pink:#FF7EB6; --mint:#4DD0A7;
+  --shadow:0 10px 30px rgba(124,77,255,.12);
+}
+[data-theme="dark"]{
+  --bg:#121218; --bg2:#191922; --card:#1E1E28; --card2:#232331;
+  --ink:#F2EEFF; --muted:#A69DC4; --line:#2E2C3E;
+  --accent:#9C7BFF; --accent2:#C4A8FF;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+button,.btn,.chip,.tab,.icon-btn{touch-action:manipulation}
+body{
+  font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:radial-gradient(1200px 600px at 50% -10%, var(--bg2), var(--bg) 62%);
+  background-attachment:fixed;
+  color:var(--ink); min-height:100dvh; -webkit-tap-highlight-color:transparent;
+  padding-bottom:240px;
+}
+button{font-family:inherit}
+.app{max-width:560px;margin:0 auto}
+.media-holder{position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+
+/* top bar */
+.topbar{
+  position:sticky;top:0;z-index:30;display:flex;gap:7px;align-items:center;
+  padding:calc(9px + env(safe-area-inset-top)) 11px 9px;
+  background:var(--bg);
+  background:color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.topbar .name{
+  flex:1;min-width:0;background:transparent;border:1px solid transparent;border-radius:12px;
+  padding:8px 8px;font:inherit;font-weight:900;font-size:15px;color:var(--ink);
+}
+.topbar .name:focus{background:var(--card);border-color:var(--line);outline:none}
+.icon-btn{
+  flex:0 0 auto;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);font-size:17px;display:grid;place-items:center;
+  cursor:pointer;transition:transform .1s;
+}
+.icon-btn:active{transform:scale(.94)}
+.btn{
+  border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;
+  padding:9px 14px;font-size:13.5px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .1s;
+}
+.btn:active{transform:translateY(1px)}
+.btn.primary{
+  background:linear-gradient(135deg,var(--accent),#A06BFF);color:#fff;border-color:transparent;
+  box-shadow:0 6px 18px rgba(124,77,255,.35);
+}
+.btn.danger{color:#E5484D;border-color:rgba(229,72,77,.35);background:var(--card)}
+.btn.wide{width:100%}
+
+/* stage */
+.stage-card{padding:13px 12px 4px}
+.stage{
+  position:relative;width:100%;max-width:min(100%, calc(50vh * 9 / 16));
+  aspect-ratio:9/16;margin:0 auto;border-radius:20px;overflow:hidden;background:#08080C;
+  box-shadow:var(--shadow);border:1px solid var(--line);
+}
+#canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#canvas:active{cursor:grabbing}
+.empty{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;text-align:center;padding:20px;
+  background:linear-gradient(160deg,#2E2153,#15122A 58%,#1B1730);color:#EDE7FF;
+}
+.empty[hidden]{display:none}
+.empty-ico{font-size:34px;filter:drop-shadow(0 6px 16px rgba(255,255,255,.18))}
+.empty-title{font-weight:900;font-size:17px;margin:6px 0 0}
+.empty-sub{font-size:12.5px;color:#B9AEDC;margin:0 0 14px;line-height:1.55}
+.hint{
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+  background:rgba(20,16,40,.8);color:#fff;font-size:11px;font-weight:700;
+  padding:7px 12px;border-radius:99px;pointer-events:none;opacity:0;transition:.3s;white-space:nowrap;
+}
+.hint.show{opacity:1}
+
+/* transport */
+.transport{display:flex;align-items:center;gap:9px;padding:11px 4px 6px}
+.play{
+  flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;
+  background:linear-gradient(135deg,var(--accent),#A06BFF);color:#fff;font-size:15px;
+  display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 16px rgba(124,77,255,.35);
+}
+.time{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--muted);font-weight:800;min-width:42px;text-align:center}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;height:24px;background:transparent;flex:1;min-width:0;margin:0;
+}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);
+  margin-top:-5.5px;border:2px solid #fff;box-shadow:0 2px 6px rgba(124,77,255,.45);
+}
+input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;background:var(--accent)}
+
+/* edit bar */
+.editbar{display:flex;gap:7px;padding:4px 12px 11px;overflow-x:auto;scrollbar-width:none}
+.editbar::-webkit-scrollbar{display:none}
+.chip{
+  border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 13px;
+  font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap;cursor:pointer;
+}
+.chip.on{background:var(--accent);color:#fff;border-color:transparent}
+.chip:active{transform:scale(.97)}
+
+/* timeline */
+.timeline{
+  margin:0 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:10px 10px 12px;box-shadow:var(--shadow);
+}
+.tl-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:var(--muted);margin-bottom:4px}
+.tl-ruler{position:relative;height:15px;margin-left:44px;font-size:9px;color:var(--muted);font-weight:700}
+.tl-ruler .tick{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.tl-body{display:grid;grid-template-columns:38px 1fr;gap:6px}
+.tl-labels{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:900;color:var(--muted);padding-top:0}
+.tl-labels>div{height:34px;display:flex;align-items:center}
+.tl-lanes{position:relative;display:flex;flex-direction:column;gap:6px;touch-action:none}
+.lane{position:relative;height:34px;border-radius:9px;background:var(--card2);border:1px dashed var(--line);overflow:hidden}
+.tl-item{
+  position:absolute;top:2px;bottom:2px;border-radius:7px;overflow:hidden;font-size:9.5px;font-weight:800;
+  display:flex;align-items:center;gap:4px;padding:0 5px;cursor:pointer;color:#2A2440;
+  background:#D9CCFF;border:1px solid rgba(0,0,0,.06);user-select:none;-webkit-user-select:none;
+}
+.tl-item.sel{outline:2px solid var(--accent);outline-offset:1px;z-index:4}
+.tl-item.clip{background:#7C4DFF;color:#fff}
+.tl-item .thumb{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.55}
+.tl-item.clip::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,14,36,.05) 30%,rgba(18,14,36,.62));pointer-events:none}
+.tl-item .tl-name{position:relative;z-index:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.tl-item .tl-dur{position:relative;z-index:1;font-size:8.5px;opacity:.9;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.tl-item.sub{background:#FFD9EA;color:#6A2145}
+.tl-item.stk{background:#D6F5E7;color:#1C5B43;justify-content:center}
+.playhead{
+  position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--accent);border-radius:2px;
+  pointer-events:none;z-index:6;box-shadow:0 0 0 3px rgba(124,77,255,.16);
+}
+.playhead::before{
+  content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:10px;height:10px;border-radius:50%;background:var(--accent);
+}
+
+/* sheet */
+.sheet{
+  position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:560px;
+  background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.3);
+  z-index:60;max-height:42vh;display:flex;flex-direction:column;
+  padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--line);
+}
+.sheet[hidden]{display:none}
+.sheet-grip{width:38px;height:4px;border-radius:99px;background:var(--line);margin:8px auto 0;flex:0 0 auto}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 4px;flex:0 0 auto}
+.sheet-head strong{font-size:15px;font-weight:900}
+.sheet-body{overflow-y:auto;padding:6px 16px 22px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet-meta{font-size:12px;color:var(--muted);font-weight:700;margin:2px 0 12px;word-break:break-all}
+
+/* panel dock */
+.dock{
+  position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:560px;
+  background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;
+  box-shadow:0 -10px 30px rgba(0,0,0,.12);z-index:50;padding-bottom:env(safe-area-inset-bottom);
+}
+.dock.hide{display:none}
+.panel{display:none;padding:12px 14px 10px;max-height:34vh;overflow-y:auto;overscroll-behavior:contain}
+.dock.open .panel.active{display:block}
+.dock-grip{display:none;width:38px;height:4px;border-radius:99px;background:var(--line);margin:7px auto 0}
+.dock.open .dock-grip{display:block}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:5px 4px 7px}
+.tab{
+  border:none;background:transparent;color:var(--muted);font-size:10px;font-weight:900;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;cursor:pointer;
+}
+.tab .ti{font-size:18px;line-height:1}
+.tab.active{color:var(--accent);background:rgba(124,77,255,.11)}
+
+/* panel bits */
+.panel-title{font-size:11.5px;font-weight:900;color:var(--muted);margin:14px 0 8px;letter-spacing:.02em}
+.tip{font-size:11.5px;line-height:1.65;color:var(--muted);margin:10px 2px 0}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.list-row{
+  display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);
+  background:var(--card2);border-radius:11px;padding:9px 11px;font-size:12px;font-weight:800;
+  color:var(--ink);text-align:left;cursor:pointer;width:100%;
+}
+.list-row.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,77,255,.16)}
+.lr-main{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.lr-sub{font-size:10px;color:var(--muted);white-space:nowrap;font-weight:800}
+.sticker-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.sticker-grid button{
+  border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:8px 2px 6px;
+  font-size:10px;font-weight:900;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;
+}
+.sticker-grid .st-emoji{font-size:21px;line-height:1}
+.preset-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.preset-card{
+  border:1px solid var(--line);border-radius:13px;padding:9px 6px;text-align:center;cursor:pointer;
+  overflow:hidden;background:#1B1730;
+}
+.preset-card .pv{font-size:14px;font-weight:900;line-height:1.35;white-space:nowrap}
+.preset-card .pl{display:block;font-size:10px;font-weight:800;color:var(--muted);margin-top:6px}
+.font-chips{display:flex;flex-wrap:wrap;gap:7px}
+.font-chip{
+  border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:6px 12px;
+  font-size:13px;color:var(--ink);cursor:pointer;line-height:1.3;
+}
+.font-chip.on{background:var(--accent);color:#fff;border-color:transparent}
+
+/* sheet fields */
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;min-width:0}
+.fld>span{font-size:11.5px;font-weight:900;color:var(--muted)}
+.fld textarea,.fld input[type=text],.fld input[type=number],.fld select{
+  width:100%;border:1px solid var(--line);background:var(--card2);color:var(--ink);
+  border-radius:11px;padding:10px;font:inherit;font-size:14px;font-weight:600;
+}
+.fld textarea{resize:vertical;min-height:52px;line-height:1.5}
+.fld textarea:focus,.fld input:focus,.fld select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,77,255,.16)}
+.fld-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.range-row{display:flex;align-items:center;gap:9px;margin:2px 0 8px}
+.range-row>span:first-child{font-size:11.5px;font-weight:900;color:var(--muted);min-width:70px}
+.range-row .val{font-size:10.5px;font-weight:800;color:var(--muted);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.color-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.color-row label{font-size:11.5px;font-weight:900;color:var(--muted)}
+input[type=color]{
+  width:46px;height:32px;border:1px solid var(--line);border-radius:9px;background:var(--card2);
+  padding:2px;cursor:pointer;
+}
+.chk{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--ink);margin:0 0 10px}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.seg{display:flex;gap:6px}
+.seg.wrap{flex-wrap:wrap}
+.seg button{
+  flex:1;border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:7px 4px;
+  font-size:12px;font-weight:800;color:var(--ink);cursor:pointer;white-space:nowrap;
+}
+.seg.wrap button{flex:1 1 44%}
+.seg button.on{background:var(--accent);border-color:transparent;color:#fff}
+.btn-row{display:flex;gap:8px;margin-top:10px}
+.btn-row .btn{flex:1}
+.bgm-row{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:var(--card2)}
+.bgm-row .bgm-name{flex:1;min-width:0;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* export overlay */
+.overlay{
+  position:fixed;inset:0;background:rgba(10,8,20,.64);backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);z-index:80;display:grid;place-items:center;padding:18px;
+}
+.overlay[hidden]{display:none}
+.modal{width:100%;max-width:380px;max-height:92vh;overflow-y:auto;background:var(--card);border-radius:20px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+#exportSub{white-space:pre-line}
+.modal h3{margin:8px 0 6px;font-size:17px;font-weight:900}
+.modal-ico{font-size:32px}
+.muted{color:var(--muted);font-size:12.5px;line-height:1.6;margin:0 0 14px}
+.progress{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.progress .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--pink));transition:width .25s}
+.pct{font-size:12px;font-weight:800;color:var(--muted);margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.result video{width:auto;max-width:100%;max-height:38vh;display:block;margin:0 auto 12px;border-radius:12px;background:#000}
+.modal-actions{display:flex;gap:8px;justify-content:center}
+.modal-actions[hidden]{display:none}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,16px);
+  background:#241E3B;color:#fff;font-size:12.5px;font-weight:800;padding:10px 16px;border-radius:99px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:86vw;text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (min-width:640px){
+  .stage{max-width:min(340px, calc(56vh * 9 / 16))}
+  .panel{max-height:36vh}
+  body{padding-bottom:230px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="icon-btn" id="btnTheme" data-act="theme" title="테마 바꾸기" aria-label="테마 바꾸기">🌙</button>
+    <input class="name" id="projectName" value="내 릴스" aria-label="프로젝트 이름" maxlength="30" autocomplete="off">
+    <button class="icon-btn" data-act="save-json" title="JSON으로 저장" aria-label="JSON으로 저장">💾</button>
+    <button class="icon-btn" data-act="open-backup" title="백업 열기" aria-label="백업 열기">📂</button>
+    <button class="btn primary" data-act="export" title="영상으로 저장(내보내기)">영상 저장</button>
+  </header>
+
+  <main>
+    <section class="stage-card">
+      <div class="stage" id="stage">
+        <canvas id="canvas" width="720" height="1280" aria-label="9대16 릴스 미리보기"></canvas>
+        <div class="empty" id="emptyState">
+          <div class="empty-ico">🎬</div>
+          <p class="empty-title">9:16 릴스 시작하기</p>
+          <p class="empty-sub">사진이나 영상을 고르면<br>바로 첫 장면이 보여요</p>
+          <button class="btn primary" data-act="import">📷 사진·영상 불러오기</button>
+        </div>
+        <div class="hint" id="dragHint">끌어서 위치를 옮겨보세요 💜</div>
+      </div>
+      <div class="transport">
+        <button class="play" id="btnPlay" data-act="play" aria-label="재생">▶</button>
+        <span class="time" id="timeNow">0:00.0</span>
+        <input type="range" id="scrub" min="0" max="1" step="0.01" value="0" aria-label="재생 위치">
+        <span class="time" id="timeTotal">0:00.0</span>
+      </div>
+    </section>
+
+    <div class="editbar">
+      <button class="chip" data-act="split">✂️ 분할</button>
+      <button class="chip" data-act="del-item">🗑 삭제</button>
+      <button class="chip" data-act="speed" data-speed="0.5">0.5x</button>
+      <button class="chip" data-act="speed" data-speed="1">1x</button>
+      <button class="chip" data-act="speed" data-speed="1.5">1.5x</button>
+      <button class="chip" data-act="speed" data-speed="2">2x</button>
+    </div>
+
+    <section class="timeline">
+      <div class="tl-head"><span>타임라인</span><span id="tlTotal">0:00.0</span></div>
+      <div class="tl-ruler" id="ruler"></div>
+      <div class="tl-body">
+        <div class="tl-labels"><div>영상</div><div>자막</div><div>스티커</div></div>
+        <div class="tl-lanes" id="lanes">
+          <div class="lane" id="laneClips"></div>
+          <div class="lane" id="laneSubs"></div>
+          <div class="lane" id="laneStickers"></div>
+          <div class="playhead" id="playhead"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="dock" id="dock">
+  <div class="dock-grip"></div>
+  <div class="panel active" id="panelSub">
+    <button class="btn primary wide" data-act="add-sub">＋ 자막 추가</button>
+    <p class="tip">재생바를 원하는 곳에 두고 누르면 그 지점부터 2.5초 자막이 생겨요. 자막을 톡 누르면 내용과 스타일을 바꿀 수 있어요.</p>
+    <div class="list" id="subList"></div>
+  </div>
+  <div class="panel" id="panelSticker">
+    <div class="sticker-grid">
+      <button data-act="add-sticker" data-type="star"><span class="st-emoji">⭐</span>별</button>
+      <button data-act="add-sticker" data-type="heart"><span class="st-emoji">💜</span>하트</button>
+      <button data-act="add-sticker" data-type="sparkle"><span class="st-emoji">✨</span>반짝</button>
+      <button data-act="add-sticker" data-type="ribbon"><span class="st-emoji">🎀</span>리본</button>
+      <button data-act="add-sticker" data-type="check"><span class="st-emoji">✅</span>체크</button>
+    </div>
+    <button class="btn wide" style="margin-top:10px" data-act="upload-sticker">🖼 내 사진으로 스티커 만들기</button>
+    <div class="list" id="stickerList"></div>
+  </div>
+  <div class="panel" id="panelStyle">
+    <div class="panel-title" style="margin-top:0">자막 프리셋</div>
+    <div class="preset-cards" id="presetCards"></div>
+    <div class="panel-title">글꼴</div>
+    <div class="font-chips" id="fontChips"></div>
+    <button class="btn wide" style="margin-top:10px" data-act="upload-font">＋ 내 폰트 추가 (.ttf/.otf/.woff2)</button>
+    <p class="tip">프리셋과 글꼴은 선택한 자막에 바로 적용돼요. 선택한 자막이 없으면 새 자막의 기본값으로 저장돼요.</p>
+  </div>
+  <div class="panel" id="panelMedia">
+    <button class="btn primary wide" data-act="import">📷 사진·영상 불러오기</button>
+    <div class="list" id="clipList"></div>
+    <div class="panel-title">배경음악</div>
+    <button class="btn wide" data-act="upload-bgm">🎵 BGM 올리기</button>
+    <div id="bgmRow"></div>
+    <div class="range-row" style="margin-top:10px">
+      <span>원본 소리</span>
+      <input type="range" id="origVol" min="0" max="1" step="0.05" value="1" aria-label="원본 영상 소리">
+      <span class="val" id="origVolVal">100%</span>
+    </div>
+    <div class="panel-title">프로젝트 백업</div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn" data-act="save-json">💾 JSON 저장</button>
+      <button class="btn" data-act="open-backup">📂 백업 열기</button>
+    </div>
+    <button class="btn danger wide" style="margin-top:8px" data-act="clear-all">전체 지우기</button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-act="tab" data-tab="sub"><span class="ti">💬</span><span>자막</span></button>
+    <button class="tab" data-act="tab" data-tab="sticker"><span class="ti">✨</span><span>스티커</span></button>
+    <button class="tab" data-act="tab" data-tab="style"><span class="ti">🔤</span><span>폰트·스타일</span></button>
+    <button class="tab" data-act="tab" data-tab="media"><span class="ti">🎞</span><span>미디어·BGM</span></button>
+  </nav>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-grip"></div>
+  <div class="sheet-head"><strong id="sheetTitle">자막</strong><button class="icon-btn" data-act="close-sheet" aria-label="닫기" style="width:34px;height:34px">✕</button></div>
+  <div class="sheet-body" id="sheetBody"></div>
+</div>
+
+<div class="overlay" id="exportOverlay" hidden>
+  <div class="modal">
+    <div class="modal-ico" id="exportIco">🎬</div>
+    <h3 id="exportTitle">릴스를 만드는 중…</h3>
+    <p class="muted" id="exportSub">영상 길이만큼 실제로 재생하면서 저장해요. 화면을 켜두고 기다려 주세요.</p>
+    <div class="progress"><div class="bar" id="exportBar"></div></div>
+    <div class="pct" id="exportPct">0%</div>
+    <div class="modal-actions" id="exportActions">
+      <button class="btn" data-act="cancel-export">취소</button>
+    </div>
+    <div class="result" id="exportResult" hidden>
+      <video id="exportVideo" controls playsinline></video>
+      <a class="btn primary wide" id="downloadLink" download>📥 저장하기</a>
+      <p class="tip" style="text-align:left">아이폰은 영상을 길게 눌러 '사진에 저장'을 골라도 돼요.</p>
+      <button class="btn wide" data-act="close-export" style="margin-top:8px">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="media-holder" id="mediaHolder"></div>
+
+<input type="file" id="fileMedia" accept="image/*,video/*" multiple hidden>
+<input type="file" id="fileSticker" accept="image/png,image/jpeg,image/webp,image/*" hidden>
+<input type="file" id="fileBgm" accept="audio/*,audio/mpeg,audio/mp3,audio/wav,audio/m4a,audio/aac" hidden>
+<input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
+<input type="file" id="fileBackup" accept="application/json,.json" hidden>
+
+<script>
+(function(){
+'use strict';
+/* =========================================================
+   릴스 스튜디오 — single file editor
+   canvas 720x1280 (9:16)
+   ========================================================= */
+var W = 720, H = 1280;
+
+var STICKERS = {
+  star:    { label:'별',   color:'#FFD54F', glyph:'⭐' },
+  heart:   { label:'하트', color:'#B388FF', glyph:'💜' },
+  sparkle: { label:'반짝', color:'#FFE082', glyph:'✨' },
+  ribbon:  { label:'리본', color:'#FF8FA3', glyph:'🎀' },
+  check:   { label:'체크', color:'#4DD0A7', glyph:'✅' }
+};
+
+var FONTS = [
+  { name:'Noto Sans KR', weights:[400,700,900] },
+  { name:'Gowun Dodum', weights:[400] },
+  { name:'Jua', weights:[400] },
+  { name:'Black Han Sans', weights:[400] },
+  { name:'Nanum Pen Script', weights:[400] },
+  { name:'Do Hyeon', weights:[400] },
+  { name:'Sunflower', weights:[300,500,700] },
+  { name:'IBM Plex Sans KR', weights:[400,600,700] }
+];
+
+var PRESETS = [
+  { id:'basic', label:'기본 흰자막', font:'Noto Sans KR', weight:900, color:'#FFFFFF', outline:'#000000', outlineW:5, box:'transparent', radius:0, glow:'transparent', glowBlur:0, size:62, pad:20, lineHeight:1.25 },
+  { id:'box',   label:'직각 박스',   font:'Noto Sans KR', weight:900, color:'#14141C', outline:'#FFFFFF', outlineW:0, box:'#FFFFFF', radius:0, glow:'transparent', glowBlur:0, size:54, pad:24, lineHeight:1.25 },
+  { id:'neon',  label:'글로우 네온', font:'IBM Plex Sans KR', weight:700, color:'#FFF6FF', outline:'#B388FF', outlineW:3, box:'transparent', radius:0, glow:'#FF8AE2', glowBlur:30, size:58, pad:20, lineHeight:1.3 },
+  { id:'point', label:'포인트 컬러', font:'Jua', weight:400, color:'#7C4DFF', outline:'#FFFFFF', outlineW:6, box:'transparent', radius:0, glow:'transparent', glowBlur:0, size:66, pad:20, lineHeight:1.25 }
+];
+
+var DEFAULT_STYLE = {
+  preset:'basic', font:'Noto Sans KR', weight:900, size:62,
+  color:'#FFFFFF', outline:'#000000', outlineW:5,
+  box:'transparent', radius:0, opacity:1, lineHeight:1.25,
+  align:'center', glow:'transparent', glowBlur:0, pad:20
+};
+
+var S = {
+  name:'내 릴스',
+  theme:'light',
+  clips:[],
+  subs:[],
+  stickers:[],
+  bgm:null,
+  origVolume:1,
+  time:0,
+  playing:false,
+  exporting:false,
+  sel:null
+};
+
+/* ---------- utils ---------- */
+function $(sel, root){ return (root || document).querySelector(sel); }
+function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function uid(){ return 'i' + Math.random().toString(36).slice(2, 9); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+  });
+}
+function fmt(t){
+  t = Math.max(0, t || 0);
+  var m = Math.floor(t / 60);
+  var s = t - m * 60;
+  if(s > 59.95){ s = 0; m += 1; }
+  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+}
+function fmtShort(t){
+  var m = Math.floor(t / 60);
+  var s = Math.round(t - m * 60);
+  if(s === 60){ m += 1; s = 0; }
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+function round1(v){ return Math.round(v * 10) / 10; }
+
+var toastTimer = null;
+function toast(msg){
+  var el = $('#toast');
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2700);
+}
+
+/* ---------- audio graph ---------- */
+var AC = null, master = null, recDest = null;
+var mediaHolder = null;
+
+function ensureAudio(){
+  try{
+    if(!AC){
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return Promise.reject(new Error('오디오를 지원하지 않는 브라우저예요'));
+      AC = new Ctx();
+      master = AC.createGain();
+      master.gain.value = 1;
+      master.connect(AC.destination);
+    }
+    if(AC.state === 'suspended'){
+      return AC.resume().then(function(){}, function(){});
+    }
+    return Promise.resolve();
+  }catch(e){
+    return Promise.reject(e);
+  }
+}
+
+function routeEl(el, vol){
+  if(!AC || !el || el._g) return;
+  try{
+    el.muted = false;
+    el.removeAttribute('muted');
+    el.volume = 1;
+    var src = AC.createMediaElementSource(el);
+    var g = AC.createGain();
+    g.gain.value = clamp(vol == null ? 1 : vol, 0, 1);
+    src.connect(g);
+    g.connect(master);
+    el._g = g;
+  }catch(e){
+    console.warn('audio route failed', e);
+    try{ el.muted = false; el.removeAttribute('muted'); }catch(err){}
+  }
+}
+
+function setElVol(el, v){
+  if(!el) return;
+  el._v = v;
+  if(el._g){ el._g.gain.value = clamp(v, 0, 1); }
+  else { try{ el.volume = clamp(v, 0, 1); }catch(e){} }
+}
+
+function applyVolumes(){
+  S.clips.forEach(function(c){
+    if(c.kind === 'video' && c.el) setElVol(c.el, S.origVolume);
+  });
+  if(S.bgm && S.bgm.el) setElVol(S.bgm.el, S.bgm.volume);
+}
+
+/* ---------- media elements ---------- */
+function makeVideoEl(src){
+  var v = document.createElement('video');
+  v.setAttribute('playsinline', '');
+  v.setAttribute('webkit-playsinline', '');
+  v.playsInline = true;
+  v.preload = 'auto';
+  v.loop = false;
+  v.muted = true;
+  v.setAttribute('muted', '');
+  v.crossOrigin = 'anonymous';
+  v.src = src;
+  v._v = 1;
+  try{ v.volume = 1; }catch(e){}
+  v.addEventListener('loadeddata', function(){ draw(); });
+  v.addEventListener('seeked', function(){ draw(); });
+  if(mediaHolder) mediaHolder.appendChild(v);
+  return v;
+}
+
+function waitMeta(v){
+  return new Promise(function(resolve, reject){
+    var done = false;
+    var timer = setTimeout(function(){ finish(new Error('영상 정보를 읽지 못했어요')); }, 20000);
+    function finish(err){
+      if(done) return;
+      done = true;
+      clearTimeout(timer);
+      v.removeEventListener('loadedmetadata', onMeta);
+      v.removeEventListener('error', onErr);
+      if(err) reject(err); else resolve(v);
+    }
+    function onMeta(){ finish(null); }
+    function onErr(){ finish(new Error('영상을 열 수 없어요')); }
+    if(v.readyState >= 1){ finish(null); return; }
+    v.addEventListener('loadedmetadata', onMeta);
+    v.addEventListener('error', onErr);
+    try{ v.load(); }catch(e){}
+  });
+}
+
+function captureThumb(v, clip){
+  try{
+    var c = document.createElement('canvas');
+    c.width = 72; c.height = 128;
+    var cx = c.getContext('2d');
+    function grab(){
+      try{
+        drawCover(cx, v, 72, 128);
+        clip.thumb = c.toDataURL('image/jpeg', 0.55);
+        renderTimeline();
+      }catch(e){}
+    }
+    if(v.readyState >= 2) grab();
+    else v.addEventListener('loadeddata', grab, { once:true });
+  }catch(e){}
+}
+
+/* ---------- import ---------- */
+function addFiles(list){
+  var files = Array.prototype.slice.call(list || []).filter(function(f){ return f && f.size > 0; });
+  if(!files.length) return;
+  var chain = Promise.resolve();
+  var added = 0;
+  files.forEach(function(f){
+    chain = chain.then(function(){
+      return addOneFile(f).then(function(ok){ if(ok) added += 1; });
+    });
+  });
+  chain.then(function(){
+    if(added){
+      S.time = 0;
+      draw();
+      renderTimeline();
+      renderPanels();
+      seek(0);
+      toast(added + '개를 넣었어요. 이제 자막을 달아보세요 ✨');
+    }
+  }).catch(function(err){
+    console.error(err);
+    toast('불러오는 중 문제가 생겼어요');
+  });
+}
+
+function addOneFile(file){
+  var type = (file.type || '').toLowerCase();
+  var name = file.name || 'media';
+  if(type.indexOf('image/') === 0 || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name)){
+    return addImageFile(file);
+  }
+  if(type.indexOf('video/') === 0 || /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(name)){
+    return addVideoFile(file);
+  }
+  toast('사진이나 영상만 넣을 수 있어요: ' + name);
+  return Promise.resolve(false);
+}
+
+function addImageFile(file){
+  var url = URL.createObjectURL(file);
+  return new Promise(function(resolve){
+    var img = new Image();
+    var done = false;
+    img.crossOrigin = 'anonymous';
+    function finish(ok){
+      if(done) return;
+      done = true;
+      if(!ok){
+        toast('이 사진은 열 수 없어요: ' + file.name);
+        URL.revokeObjectURL(url);
+        resolve(false);
+        return;
+      }
+      S.clips.push({
+        id:uid(), kind:'image', name:file.name, src:url, el:img,
+        thumb:url, dur:3
+      });
+      resolve(true);
+    }
+    img.onload = function(){ finish(true); };
+    img.onerror = function(){ finish(false); };
+    img.src = url;
+    setTimeout(function(){ if(!done && img.complete && img.naturalWidth) finish(true); }, 6000);
+  });
+}
+
+function addVideoFile(file){
+  var url = URL.createObjectURL(file);
+  var v = makeVideoEl(url);
+  return waitMeta(v).then(function(){
+    var dur = v.duration;
+    if(!isFinite(dur) || dur <= 0) dur = 5;
+    var clip = {
+      id:uid(), kind:'video', name:file.name, src:url, el:v,
+      trimStart:0, trimEnd:dur, speed:1, thumb:''
+    };
+    S.clips.push(clip);
+    captureThumb(v, clip);
+    try{ v.currentTime = Math.min(0.06, dur / 2); }catch(e){}
+    draw();
+    return true;
+  }).catch(function(){
+    toast('영상을 열 수 없어요: ' + file.name);
+    try{ v.remove(); }catch(e){}
+    URL.revokeObjectURL(url);
+    return false;
+  });
+}
+
+/* ---------- timeline model ---------- */
+function clipDur(c){
+  if(c.kind === 'video') return Math.max(0.2, (c.trimEnd - c.trimStart) / (c.speed || 1));
+  return Math.max(0.2, c.dur || 3);
+}
+
+function total(){
+  var t = 0;
+  for(var i = 0; i < S.clips.length; i++) t += clipDur(S.clips[i]);
+  return t;
+}
+
+function clipAt(t){
+  var acc = 0;
+  for(var i = 0; i < S.clips.length; i++){
+    var c = S.clips[i];
+    var d = clipDur(c);
+    if(t < acc + d - 1e-6 || i === S.clips.length - 1){
+      return { clip:c, index:i, start:acc, local: clamp(t - acc, 0, d) };
+    }
+    acc += d;
+  }
+  return null;
+}
+
+function clipStart(c){
+  var acc = 0;
+  for(var i = 0; i < S.clips.length; i++){
+    if(S.clips[i] === c) return acc;
+    acc += clipDur(S.clips[i]);
+  }
+  return 0;
+}
+
+function selItem(){
+  if(!S.sel) return null;
+  var arr = S.sel.kind === 'clip' ? S.clips : (S.sel.kind === 'sub' ? S.subs : S.stickers);
+  for(var i = 0; i < arr.length; i++){
+    if(arr[i].id === S.sel.id) return arr[i];
+  }
+  return null;
+}
+
+function activeAt(item, t){
+  return t >= item.start - 1e-6 && t <= item.end + 1e-6;
+}
+
+/* ---------- playback clock ---------- */
+var rafId = null, lastTs = 0, scrubbing = false;
+
+function syncForTime(t){
+  var cur = clipAt(t);
+  S.clips.forEach(function(c){
+    if(c.kind !== 'video' || !c.el) return;
+    var v = c.el;
+    if(cur && cur.clip === c){
+      var st = c.trimStart + cur.local * (c.speed || 1);
+      var maxT = Math.max(0, (isFinite(v.duration) ? v.duration : c.trimEnd) - 0.04);
+      st = clamp(st, 0, maxT);
+      if(Math.abs(v.currentTime - st) > 0.04){
+        try{ v.currentTime = st; }catch(e){}
+      }
+    } else if(!v.paused){
+      try{ v.pause(); }catch(e){}
+    }
+  });
+}
+
+function syncMedia(t){
+  var cur = clipAt(t);
+  S.clips.forEach(function(c){
+    if(c.kind !== 'video' || !c.el) return;
+    var v = c.el;
+    var active = cur && cur.clip === c;
+    if(active){
+      var target = c.trimStart + cur.local * (c.speed || 1);
+      var maxT = Math.max(0, (isFinite(v.duration) ? v.duration : c.trimEnd) - 0.05);
+      target = clamp(target, 0, maxT);
+      if(v.paused){
+        try{ v.currentTime = target; }catch(e){}
+        var p = v.play();
+        if(p && p.catch) p.catch(function(){});
+      } else if(Math.abs(v.currentTime - target) > 0.3){
+        try{ v.currentTime = target; }catch(e){}
+      }
+      var rate = clamp(c.speed || 1, 0.25, 4);
+      if(v.playbackRate !== rate){
+        try{ v.playbackRate = rate; }catch(e){}
+      }
+    } else if(!v.paused){
+      try{ v.pause(); }catch(e){}
+    }
+  });
+  if(S.bgm && S.bgm.el && S.playing){
+    var a = S.bgm.el;
+    if(a.paused){
+      try{ a.currentTime = Math.min(t, Math.max(0, (isFinite(a.duration) ? a.duration : t) - 0.05)); }catch(e){}
+      var ap = a.play();
+      if(ap && ap.catch) ap.catch(function(){});
+    }
+  }
+}
+
+function tick(ts){
+  rafId = null;
+  if(!S.playing) return;
+  if(!lastTs) lastTs = ts;
+  var dt = (ts - lastTs) / 1000;
+  lastTs = ts;
+  if(dt < 0) dt = 0;
+  if(dt > 0.45) dt = 0.45;
+  var T = total();
+  S.time = Math.min(T, S.time + dt);
+  syncMedia(S.time);
+  draw();
+  updateTransport();
+  if(S.exporting) updateExportUI();
+  if(S.time >= T - 0.001){
+    stopPlayback();
+    onPlaybackEnd();
+    return;
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+function play(){
+  if(!S.clips.length){ toast('먼저 사진이나 영상을 불러와 주세요'); return; }
+  if(S.playing) return;
+  if(S.time >= total() - 0.03) S.time = 0;
+  // keep this inside the tap gesture: iOS allows play()/resume() only then
+  ensureAudio().catch(function(){ toast('소리를 켤 수 없어요. 다시 한 번 눌러주세요'); });
+  S.clips.forEach(function(c){
+    if(c.kind === 'video' && c.el){
+      routeEl(c.el, S.origVolume);
+      setElVol(c.el, S.origVolume);
+    }
+  });
+  if(S.bgm && S.bgm.el) routeEl(S.bgm.el, S.bgm.volume);
+  S.playing = true;
+  lastTs = 0;
+  syncMedia(S.time);
+  if(S.bgm && S.bgm.el){
+    try{ S.bgm.el.currentTime = Math.min(S.time, Math.max(0, (isFinite(S.bgm.el.duration) ? S.bgm.el.duration : S.time) - 0.03)); }catch(e){}
+    var ap = S.bgm.el.play();
+    if(ap && ap.catch) ap.catch(function(){});
+  }
+  rafId = requestAnimationFrame(tick);
+  updateTransport();
+}
+
+function stopPlayback(){
+  S.playing = false;
+  if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
+  lastTs = 0;
+  S.clips.forEach(function(c){
+    if(c.kind === 'video' && c.el && !c.el.paused){
+      try{ c.el.pause(); }catch(e){}
+    }
+  });
+  if(S.bgm && S.bgm.el && !S.bgm.el.paused){
+    try{ S.bgm.el.pause(); }catch(e){}
+  }
+  updateTransport();
+}
+
+function togglePlay(){
+  if(S.playing) stopPlayback();
+  else play();
+}
+
+function onPlaybackEnd(){
+  if(S.exporting){
+    setTimeout(function(){
+      try{
+        if(exportState.rec && exportState.rec.state !== 'inactive') exportState.rec.stop();
+      }catch(e){}
+    }, 260);
+  } else {
+    updateTransport();
+  }
+}
+
+function seek(t){
+  var T = total();
+  S.time = clamp(t, 0, T || 0);
+  syncForTime(S.time);
+  draw();
+  updateTransport();
+}
+
+/* =========================================================
+   drawing
+   ========================================================= */
+var canvas = null, ctx = null;
+
+function initCanvas(){
+  canvas = $('#canvas');
+  ctx = canvas.getContext('2d');
+  canvas.width = W;
+  canvas.height = H;
+}
+
+function drawCover(c, src, w, h){
+  var sw = src.videoWidth || src.naturalWidth || 0;
+  var sh = src.videoHeight || src.naturalHeight || 0;
+  if(!sw || !sh) return;
+  var scale = Math.max(w / sw, h / sh);
+  var dw = sw * scale, dh = sh * scale;
+  try{ c.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh); }catch(e){}
+}
+
+function roundRect(c, x, y, w, h, r){
+  r = Math.max(0, Math.min(r || 0, w / 2, h / 2));
+  c.beginPath();
+  if(c.roundRect){
+    c.roundRect(x, y, w, h, r);
+    return;
+  }
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
+
+function draw(){
+  if(!ctx) return;
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0A0A0F';
+  ctx.fillRect(0, 0, W, H);
+
+  if(S.clips.length === 0){
+    drawEmptyArt();
+  } else {
+    var cur = clipAt(S.time);
+    if(cur) drawClip(cur.clip);
+  }
+
+  var t = S.time;
+  for(var i = 0; i < S.subs.length; i++){
+    if(activeAt(S.subs[i], t)) drawSub(S.subs[i]);
+  }
+  for(var j = 0; j < S.stickers.length; j++){
+    if(activeAt(S.stickers[j], t)) drawSticker(S.stickers[j]);
+  }
+  if(!S.exporting && S.sel && !S.playing) drawSelection();
+  ctx.restore();
+}
+
+function drawEmptyArt(){
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#2E2153');
+  g.addColorStop(0.55, '#161229');
+  g.addColorStop(1, '#1C1731');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.07)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(W * 0.06, H * 0.06, W * 0.88, H * 0.88);
+  ctx.restore();
+}
+
+function drawClip(c){
+  var src = c.el;
+  if(!src) return;
+  if(c.kind === 'video'){
+    if(src.readyState >= 2 && src.videoWidth) drawCover(ctx, src, W, H);
+  } else if(src.complete && src.naturalWidth){
+    drawCover(ctx, src, W, H);
+  }
+}
+
+function wrapText(text, maxW){
+  var out = [];
+  var paras = String(text == null ? '' : text).split('\n');
+  for(var p = 0; p < paras.length; p++){
+    var para = paras[p];
+    if(!para){ out.push(''); continue; }
+    var words = para.split(' ');
+    var line = '';
+    for(var i = 0; i < words.length; i++){
+      var w = words[i];
+      var cand = line ? line + ' ' + w : w;
+      if(!line && ctx.measureText(w).width > maxW){
+        var chunk = '';
+        for(var ci = 0; ci < w.length; ci++){
+          var t2 = chunk + w.charAt(ci);
+          if(chunk && ctx.measureText(t2).width > maxW){
+            out.push(chunk);
+            chunk = w.charAt(ci);
+          } else {
+            chunk = t2;
+          }
+        }
+        line = chunk;
+      } else if(!line || ctx.measureText(cand).width <= maxW){
+        line = cand;
+      } else {
+        out.push(line);
+        line = w;
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+function drawSub(s){
+  var st = s.style || DEFAULT_STYLE;
+  var size = st.size || 62;
+  var weight = st.weight || 700;
+  var fontCss = weight + ' ' + size + 'px "' + (st.font || 'Noto Sans KR') + '", "Noto Sans KR", sans-serif';
+  ctx.save();
+  ctx.font = fontCss;
+  ctx.textBaseline = 'middle';
+  ctx.globalAlpha = (st.opacity == null ? 1 : st.opacity);
+  var pad = st.pad == null ? 20 : st.pad;
+  var maxW = W * 0.9 - pad * 2;
+  var lines = wrapText(s.text || '', maxW);
+  var lh = size * (st.lineHeight || 1.25);
+  var blockH = lines.length * lh;
+  var cx = s.x * W, cy = s.y * H;
+  var widest = 0;
+  for(var i = 0; i < lines.length; i++){
+    widest = Math.max(widest, ctx.measureText(lines[i]).width);
+  }
+  var blockW = Math.min(widest, maxW);
+  var left = cx - blockW / 2;
+  var top = cy - blockH / 2;
+
+  if(st.box && st.box !== 'transparent'){
+    ctx.fillStyle = st.box;
+    roundRect(ctx, left - pad, top - pad * 0.45, blockW + pad * 2, blockH + pad * 0.9, st.radius || 0);
+    ctx.fill();
+  }
+
+  ctx.textAlign = st.align || 'center';
+  var alignX = st.align === 'left' ? left : (st.align === 'right' ? left + blockW : cx);
+
+  for(var k = 0; k < lines.length; k++){
+    var y = top + lh * (k + 0.5);
+    if(st.glow && st.glow !== 'transparent' && st.glowBlur){
+      ctx.shadowColor = st.glow;
+      ctx.shadowBlur = st.glowBlur;
+    }
+    if(st.outlineW > 0 && st.outline && st.outline !== 'transparent'){
+      ctx.strokeStyle = st.outline;
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.lineWidth = st.outlineW * (st.preset === 'basic' ? 2.4 : 2);
+      var txt = lines[k];
+      if(txt) ctx.strokeText(txt, alignX, y);
+    }
+    ctx.fillStyle = st.color || '#FFFFFF';
+    ctx.fillText(lines[k], alignX, y);
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+  }
+  ctx.restore();
+
+  s._b = {
+    x: left - pad,
+    y: top - pad * 0.45,
+    w: blockW + pad * 2,
+    h: blockH + pad * 0.9
+  };
+}
+
+function drawSelection(){
+  var it = selItem();
+  if(!it || !it._b) return;
+  var b = it._b;
+  ctx.save();
+  ctx.strokeStyle = '#7C4DFF';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 9]);
+  ctx.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12);
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#7C4DFF';
+  ctx.beginPath();
+  ctx.arc(b.x + b.w + 6, b.y - 6, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- stickers ---------- */
+function stickerSizePx(k){
+  return Math.max(20, (k.size / 100) * H);
+}
+
+function drawSticker(k){
+  var size = stickerSizePx(k);
+  ctx.save();
+  ctx.translate(k.x * W, k.y * H);
+  ctx.rotate((k.rot || 0) * Math.PI / 180);
+  ctx.globalAlpha = (k.opacity == null ? 1 : k.opacity);
+  if(k.type === 'image'){
+    if(k.el && k.el.complete && k.el.naturalWidth){
+      var iw = k.el.naturalWidth, ih = k.el.naturalHeight;
+      var sc = Math.min(size / iw, size / ih);
+      var dw = iw * sc, dh = ih * sc;
+      ctx.drawImage(k.el, -dw / 2, -dh / 2, dw, dh);
+    }
+  } else {
+    drawBuiltinSticker(k.type, k.color || ((STICKERS[k.type] || {}).color || '#B388FF'), size);
+  }
+  ctx.restore();
+  var half = size * 0.56;
+  k._b = { x: k.x * W - half, y: k.y * H - half, w: half * 2, h: half * 2 };
+}
+
+function starPath(r, ir){
+  ctx.beginPath();
+  for(var i = 0; i < 10; i++){
+    var ang = -Math.PI / 2 + i * Math.PI / 5;
+    var rad = (i % 2 === 0) ? r : ir;
+    var x = Math.cos(ang) * rad;
+    var y = Math.sin(ang) * rad;
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawBuiltinSticker(type, color, size){
+  var r = size / 2;
+  ctx.lineJoin = 'round';
+  if(type === 'star'){
+    starPath(r, r * 0.46);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.65)';
+    ctx.lineWidth = Math.max(2, size * 0.035);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-r * 0.16, -r * 0.18, r * 0.12, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.fill();
+  } else if(type === 'heart'){
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.86);
+    ctx.bezierCurveTo(-r * 1.5, -r * 0.06, -r * 0.78, -r * 1.16, 0, -r * 0.42);
+    ctx.bezierCurveTo(r * 0.78, -r * 1.16, r * 1.5, -r * 0.06, 0, r * 0.86);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = Math.max(2, size * 0.035);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.42, -r * 0.38, r * 0.16, r * 0.1, -0.6, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.fill();
+  } else if(type === 'sparkle'){
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(r * 0.16, -r * 0.16, r, 0);
+    ctx.quadraticCurveTo(r * 0.16, r * 0.16, 0, r);
+    ctx.quadraticCurveTo(-r * 0.16, r * 0.16, -r, 0);
+    ctx.quadraticCurveTo(-r * 0.16, -r * 0.16, 0, -r);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)';
+    ctx.lineWidth = Math.max(1.5, size * 0.025);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(r * 0.55, -r * 0.78);
+    ctx.quadraticCurveTo(r * 0.6, -r * 0.55, r * 0.82, -r * 0.5);
+    ctx.quadraticCurveTo(r * 0.6, -r * 0.45, r * 0.55, -r * 0.22);
+    ctx.quadraticCurveTo(r * 0.5, -r * 0.45, r * 0.28, -r * 0.5);
+    ctx.quadraticCurveTo(r * 0.5, -r * 0.55, r * 0.55, -r * 0.78);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fill();
+  } else if(type === 'ribbon'){
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.08, -r * 0.06);
+    ctx.bezierCurveTo(-r * 0.5, -r * 0.95, -r * 1.1, -r * 0.75, -r * 0.95, -r * 0.12);
+    ctx.bezierCurveTo(-r * 0.86, r * 0.22, -r * 0.4, r * 0.18, -r * 0.08, -r * 0.02);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(r * 0.08, -r * 0.06);
+    ctx.bezierCurveTo(r * 0.5, -r * 0.95, r * 1.1, -r * 0.75, r * 0.95, -r * 0.12);
+    ctx.bezierCurveTo(r * 0.86, r * 0.22, r * 0.4, r * 0.18, r * 0.08, -r * 0.02);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.06, r * 0.08);
+    ctx.lineTo(-r * 0.52, r * 0.95);
+    ctx.quadraticCurveTo(-r * 0.3, r * 0.98, -r * 0.16, r * 0.82);
+    ctx.lineTo(-r * 0.04, r * 0.95);
+    ctx.quadraticCurveTo(r * 0.12, r * 0.95, r * 0.06, r * 0.08);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.2, r * 0.18, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.11, r * 0.1, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  } else if(type === 'check'){
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = Math.max(3, size * 0.11);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.42, 0);
+    ctx.lineTo(-r * 0.1, r * 0.34);
+    ctx.lineTo(r * 0.48, -r * 0.34);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+}
+
+/* ---------- hit test & pointer ---------- */
+function canvasPoint(e){
+  var r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) / r.width * W,
+    y: (e.clientY - r.top) / r.height * H
+  };
+}
+
+function inBox(p, b, pad){
+  if(!b) return false;
+  pad = pad || 0;
+  return p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad;
+}
+
+function hitTest(p){
+  for(var i = S.stickers.length - 1; i >= 0; i--){
+    var k = S.stickers[i];
+    if(activeAt(k, S.time) && inBox(p, k._b, 16)) return { kind:'sticker', id:k.id };
+  }
+  for(var j = S.subs.length - 1; j >= 0; j--){
+    var s = S.subs[j];
+    if(activeAt(s, S.time) && inBox(p, s._b, 10)) return { kind:'sub', id:s.id };
+  }
+  return null;
+}
+
+var drag = null;
+var hintShown = false;
+
+function showHintOnce(){
+  if(hintShown) return;
+  hintShown = true;
+  var h = $('#dragHint');
+  if(!h) return;
+  h.classList.add('show');
+  setTimeout(function(){ h.classList.remove('show'); }, 2200);
+}
+
+function bindCanvasPointer(){
+  canvas.addEventListener('pointerdown', function(e){
+    if(S.exporting) return;
+    e.preventDefault();
+    var p = canvasPoint(e);
+    var hit = hitTest(p);
+    if(hit){
+      if(!S.sel || S.sel.kind !== hit.kind || S.sel.id !== hit.id){
+        select(hit.kind, hit.id, true);
+      }
+      var it = selItem();
+      if(!it) return;
+      drag = {
+        kind: hit.kind,
+        id: hit.id,
+        dx: p.x - it.x * W,
+        dy: p.y - it.y * H,
+        moved: false
+      };
+      try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+      draw();
+      showHintOnce();
+    } else {
+      select(null);
+    }
+  }, { passive:false });
+
+  canvas.addEventListener('pointermove', function(e){
+    if(!drag) return;
+    e.preventDefault();
+    var p = canvasPoint(e);
+    var it = selItem();
+    if(!it || it.id !== drag.id) return;
+    it.x = clamp((p.x - drag.dx) / W, 0, 1);
+    it.y = clamp((p.y - drag.dy) / H, 0, 1);
+    drag.moved = true;
+    draw();
+  }, { passive:false });
+
+  function endDrag(e){
+    if(!drag) return;
+    drag = null;
+    if(S.sel) openSheet();
+    if(e && e.pointerId != null){
+      try{ canvas.releasePointerCapture(e.pointerId); }catch(err){}
+    }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', function(){ drag = null; });
+}
+
+/* =========================================================
+   UI rendering
+   ========================================================= */
+var customFonts = [];
+
+function allFonts(){
+  var list = FONTS.slice();
+  customFonts.forEach(function(f){ list.push({ name:f.name, weights:[400] }); });
+  return list;
+}
+function fontWeights(name){
+  var list = allFonts();
+  for(var i = 0; i < list.length; i++) if(list[i].name === name) return list[i].weights;
+  return [400];
+}
+function nearestWeight(name, w){
+  var ws = fontWeights(name);
+  var best = ws[0];
+  for(var i = 0; i < ws.length; i++){
+    if(Math.abs(ws[i] - w) < Math.abs(best - w)) best = ws[i];
+  }
+  return best;
+}
+
+function updateTransport(){
+  var T = total();
+  var now = $('#timeNow'), tot = $('#timeTotal'), sc = $('#scrub');
+  if(now) now.textContent = fmt(S.time);
+  if(tot) tot.textContent = fmt(T);
+  if(sc && !scrubbing){
+    sc.max = String(Math.max(T, 0.01));
+    sc.value = String(clamp(S.time, 0, Math.max(T, 0.01)));
+  }
+  var b = $('#btnPlay');
+  if(b){
+    b.textContent = S.playing ? '⏸' : '▶';
+    b.setAttribute('aria-label', S.playing ? '일시정지' : '재생');
+  }
+  renderPlayhead();
+}
+
+function renderPlayhead(){
+  var ph = $('#playhead');
+  if(!ph) return;
+  var T = Math.max(total(), 0.001);
+  ph.style.left = (clamp(S.time / T, 0, 1) * 100) + '%';
+}
+
+function renderRuler(){
+  var r = $('#ruler');
+  if(!r) return;
+  var T = total();
+  if(T <= 0){ r.innerHTML = ''; return; }
+  var step = T <= 8 ? 1 : (T <= 20 ? 2 : (T <= 45 ? 5 : 10));
+  var html = '';
+  for(var t = 0; t <= T + 0.0001; t += step){
+    var pct = t / T * 100;
+    var shift = pct < 3 ? ';transform:translateX(0)' : (pct > 94 ? ';transform:translateX(-100%)' : '');
+    html += '<span class="tick" style="left:' + pct + '%' + shift + '">' + fmtShort(t) + '</span>';
+  }
+  r.innerHTML = html;
+}
+
+function updateEmpty(){
+  var e = $('#emptyState');
+  if(!e) return;
+  e.hidden = S.clips.length > 0;
+}
+
+function renderTimeline(){
+  var T = total();
+  if(S.time > T) S.time = T;
+  var TT = Math.max(T, 0.1);
+
+  var html = '';
+  var acc = 0;
+  for(var i = 0; i < S.clips.length; i++){
+    var c = S.clips[i];
+    var d = clipDur(c);
+    var sel = S.sel && S.sel.kind === 'clip' && S.sel.id === c.id ? ' sel' : '';
+    html += '<div class="tl-item clip' + sel + '" data-item data-kind="clip" data-id="' + c.id + '"'
+      + ' style="left:' + (acc / TT * 100) + '%;width:' + Math.max(d / TT * 100, 1.5) + '%;" title="' + esc(c.name) + '">'
+      + (c.thumb ? '<div class="thumb" style="background-image:url(' + c.thumb + ')"></div>' : '')
+      + '<span class="tl-name">' + (c.kind === 'video' ? '🎞 ' : '🖼 ') + esc(c.name) + '</span>'
+      + '<span class="tl-dur">' + fmt(d) + '</span>'
+      + '</div>';
+    acc += d;
+  }
+  var lc = $('#laneClips');
+  if(lc) lc.innerHTML = html;
+
+  var hs = '';
+  for(var j = 0; j < S.subs.length; j++){
+    var s = S.subs[j];
+    hs += '<div class="tl-item sub' + (S.sel && S.sel.kind === 'sub' && S.sel.id === s.id ? ' sel' : '') + '"'
+      + ' data-item data-kind="sub" data-id="' + s.id + '"'
+      + ' style="left:' + Math.max(0, s.start / TT * 100) + '%;width:' + Math.max((s.end - s.start) / TT * 100, 2) + '%;">'
+      + '<span class="tl-name">' + esc(s.text || '(자막)') + '</span></div>';
+  }
+  var ls = $('#laneSubs');
+  if(ls) ls.innerHTML = hs;
+
+  var hk = '';
+  for(var m = 0; m < S.stickers.length; m++){
+    var k = S.stickers[m];
+    var glyph = k.type === 'image' ? '🖼' : ((STICKERS[k.type] || {}).glyph || '✨');
+    hk += '<div class="tl-item stk' + (S.sel && S.sel.kind === 'sticker' && S.sel.id === k.id ? ' sel' : '') + '"'
+      + ' data-item data-kind="sticker" data-id="' + k.id + '"'
+      + ' style="left:' + Math.max(0, k.start / TT * 100) + '%;width:' + Math.max((k.end - k.start) / TT * 100, 2) + '%;">'
+      + '<span class="tl-name">' + glyph + '</span></div>';
+  }
+  var lk = $('#laneStickers');
+  if(lk) lk.innerHTML = hk;
+
+  var tt = $('#tlTotal');
+  if(tt) tt.textContent = fmt(T);
+
+  renderRuler();
+  updateEmpty();
+  updateTransport();
+  renderSpeedChips();
+}
+
+function renderSpeedChips(){
+  var it = selItem();
+  var sp = (it && S.sel && S.sel.kind === 'clip' && it.kind === 'video') ? (it.speed || 1) : null;
+  $$('.editbar [data-act="speed"]').forEach(function(b){
+    var v = parseFloat(b.getAttribute('data-speed'));
+    b.classList.toggle('on', sp != null && Math.abs(v - sp) < 0.001);
+  });
+}
+
+/* ---------- selection ---------- */
+function select(kind, id, silent){
+  if(!kind){
+    S.sel = null;
+  } else {
+    S.sel = { kind:kind, id:id };
+    var it = selItem();
+    if(it){
+      if(kind === 'clip'){
+        var st = clipStart(it);
+        if(S.time < st || S.time > st + clipDur(it) - 0.01) seek(st + 0.01);
+      } else if(it.start != null){
+        if(S.time < it.start || S.time > it.end){
+          seek(clamp(it.start + 0.01, 0, total()));
+        }
+      }
+    }
+  }
+  if(!S.playing) syncForTime(S.time);
+  draw();
+  renderTimeline();
+  if(!silent){
+    if(S.sel && selItem()) openSheet();
+    else closeSheet();
+  }
+}
+
+/* =========================================================
+   bottom sheet (inspector)
+   ========================================================= */
+function valText(v, unit){
+  if(v == null || isNaN(v)) return '';
+  if(unit === '%') return Math.round(v * 100) + '%';
+  if(unit === 'pct') return Math.round(v) + '%';
+  if(unit === 'px') return Math.round(v) + 'px';
+  if(unit === 'deg') return Math.round(v) + '°';
+  if(unit === 's') return round1(v) + 's';
+  if(unit === 'x') return (Math.round(v * 100) / 100) + 'x';
+  return String(Math.round(v * 100) / 100);
+}
+
+function rangeRow(label, key, val, min, max, step, target, unit){
+  return '<div class="range-row"><span>' + label + '</span>'
+    + '<input type="range" data-' + target + '="' + key + '" data-num data-unit="' + (unit || '') + '"'
+    + ' min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">'
+    + '<span class="val">' + valText(val, unit) + '</span></div>';
+}
+
+function colorRow(label, key, val){
+  var v = (!val || val === 'transparent') ? '#FFFFFF' : val;
+  return '<div class="color-row"><label>' + label + '</label>'
+    + '<input type="color" data-sf="' + key + '" value="' + v + '"></div>';
+}
+
+function fontOptions(sel){
+  return allFonts().map(function(f){
+    return '<option value="' + esc(f.name) + '"' + (f.name === sel ? ' selected' : '') + '>' + esc(f.name) + '</option>';
+  }).join('');
+}
+
+function timeFields(item){
+  return '<div class="fld-row">'
+    + '<label class="fld"><span>시작 (초)</span><input type="number" data-f="start" data-num min="0" step="0.1" value="' + round1(item.start) + '"></label>'
+    + '<label class="fld"><span>끝 (초)</span><input type="number" data-f="end" data-num min="0" step="0.1" value="' + round1(item.end) + '"></label>'
+    + '</div>';
+}
+
+function subSheet(s){
+  var st = s.style || DEFAULT_STYLE;
+  var h = '';
+  h += '<label class="fld"><span>자막 내용</span><textarea data-f="text" rows="2" maxlength="200" placeholder="자막을 입력하세요">' + esc(s.text || '') + '</textarea></label>';
+  h += timeFields(s);
+  h += '<div class="fld"><span>스타일 프리셋</span><div class="seg wrap">'
+    + PRESETS.map(function(p){
+        return '<button data-act="preset" data-preset="' + p.id + '" class="' + (st.preset === p.id ? 'on' : '') + '">' + p.label + '</button>';
+      }).join('')
+    + '</div></div>';
+  h += '<label class="fld"><span>글꼴</span><select data-sf="font">' + fontOptions(st.font) + '</select></label>';
+  h += rangeRow('글자 크기', 'size', st.size, 26, 110, 1, 'sf', 'px');
+  h += colorRow('글자색', 'color', st.color);
+  h += colorRow('외곽선 색', 'outline', st.outline);
+  h += rangeRow('외곽선 두께', 'outlineW', st.outlineW, 0, 14, 0.5, 'sf', 'px');
+  h += '<label class="chk"><input type="checkbox" data-boxon ' + (st.box !== 'transparent' ? 'checked' : '') + '> 박스 배경</label>';
+  h += colorRow('박스 색', 'box', st.box === 'transparent' ? (st._box || '#FFFFFF') : st.box);
+  h += rangeRow('박스 모서리', 'radius', st.radius, 0, 40, 1, 'sf', 'px');
+  h += rangeRow('투명도', 'opacity', st.opacity, 0.1, 1, 0.05, 'sf', '%');
+  h += rangeRow('줄 간격', 'lineHeight', st.lineHeight, 1, 2, 0.05, 'sf', 'x');
+  h += '<div class="fld"><span>정렬</span><div class="seg">'
+    + [['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽']].map(function(a){
+        return '<button data-act="align" data-align="' + a[0] + '" class="' + (st.align === a[0] ? 'on' : '') + '">' + a[1] + '</button>';
+      }).join('')
+    + '</div></div>';
+  h += '<div class="btn-row"><button class="btn" data-act="center-item">가운데로</button><button class="btn danger" data-act="del-item">🗑 자막 삭제</button></div>';
+  return h;
+}
+
+function clipSheet(c){
+  var h = '<p class="sheet-meta">' + esc(c.name) + ' · ' + fmt(clipDur(c)) + '</p>';
+  if(c.kind === 'video'){
+    h += '<div class="fld-row">'
+      + '<label class="fld"><span>시작 지점 (초)</span><input type="number" data-f="trimStart" data-num min="0" step="0.1" value="' + round1(c.trimStart) + '"></label>'
+      + '<label class="fld"><span>끝 지점 (초)</span><input type="number" data-f="trimEnd" data-num min="0" step="0.1" value="' + round1(c.trimEnd) + '"></label>'
+      + '</div>';
+    h += '<div class="fld"><span>재생 속도</span><div class="seg">'
+      + [0.5, 1, 1.5, 2].map(function(s){
+          return '<button data-act="speed" data-speed="' + s + '" class="' + ((c.speed || 1) === s ? 'on' : '') + '">' + s + 'x</button>';
+        }).join('')
+      + '</div></div>';
+    h += '<p class="tip">시작·끝 지점을 잘라 쓰면 컷편집이 돼요. 속도를 바꾸면 클립 길이도 함께 바뀌어요.</p>';
+  } else {
+    h += rangeRow('보여줄 길이', 'dur', c.dur || 3, 0.5, 15, 0.1, 'f', 's');
+    h += '<p class="tip">사진은 기본 3초예요. 슬라이더로 늘리거나 줄일 수 있어요.</p>';
+  }
+  h += '<div class="btn-row"><button class="btn" data-act="split">✂️ 재생바에서 분할</button><button class="btn danger" data-act="del-item">🗑 클립 삭제</button></div>';
+  return h;
+}
+
+function stickerSheet(k){
+  var h = '';
+  if(k.type !== 'image'){
+    h += colorRow('색상', 'color', k.color || (STICKERS[k.type] || {}).color || '#B388FF');
+  }
+  h += rangeRow('크기', 'size', k.size, 5, 70, 1, 'f', 'pct');
+  h += rangeRow('회전', 'rot', k.rot || 0, -180, 180, 1, 'f', 'deg');
+  h += rangeRow('투명도', 'opacity', k.opacity == null ? 1 : k.opacity, 0.1, 1, 0.05, 'f', '%');
+  h += timeFields(k);
+  h += '<div class="btn-row"><button class="btn" data-act="center-item">가운데로</button><button class="btn danger" data-act="del-item">🗑 스티커 삭제</button></div>';
+  return h;
+}
+
+function openSheet(){
+  var it = selItem();
+  if(!it){ closeSheet(); return; }
+  var kind = S.sel.kind;
+  var body = $('#sheetBody');
+  if(kind === 'clip') body.innerHTML = clipSheet(it);
+  else if(kind === 'sub') body.innerHTML = subSheet(it);
+  else body.innerHTML = stickerSheet(it);
+  $('#sheetTitle').textContent = kind === 'clip' ? (it.kind === 'video' ? '영상 클립' : '사진 클립') : (kind === 'sub' ? '자막' : '스티커');
+  $('#sheet').hidden = false;
+  var dock = $('#dock');
+  if(dock) dock.classList.add('hide');
+  body.scrollTop = 0;
+  syncDockPadding();
+  try{ window.scrollTo({ top:0, behavior:'smooth' }); }catch(e){}
+  draw();
+}
+
+function closeSheet(){
+  var sh = $('#sheet');
+  if(sh) sh.hidden = true;
+  var dock = $('#dock');
+  if(dock) dock.classList.remove('hide');
+  syncDockPadding();
+}
+
+function syncDockPadding(){
+  var dock = $('#dock');
+  var sh = $('#sheet');
+  if(!dock) return;
+  var sheetOpen = sh && !sh.hidden;
+  var h = sheetOpen ? 18 : dock.offsetHeight + 18;
+  document.body.style.paddingBottom = Math.max(18, h) + 'px';
+}
+
+/* ---------- panel lists ---------- */
+function renderSubList(){
+  var box = $('#subList');
+  if(!box) return;
+  if(!S.subs.length){
+    box.innerHTML = '<p class="tip">아직 자막이 없어요. 위 버튼으로 첫 자막을 넣어보세요.</p>';
+    return;
+  }
+  box.innerHTML = S.subs.map(function(s){
+    return '<button class="list-row' + (S.sel && S.sel.kind === 'sub' && S.sel.id === s.id ? ' sel' : '') + '" data-act="pick" data-kind="sub" data-id="' + s.id + '">'
+      + '<span class="lr-main">' + esc(s.text || '(빈 자막)') + '</span>'
+      + '<span class="lr-sub">' + fmt(s.start) + '–' + fmt(s.end) + '</span></button>';
+  }).join('');
+}
+
+function renderStickerList(){
+  var box = $('#stickerList');
+  if(!box) return;
+  if(!S.stickers.length){
+    box.innerHTML = '<p class="tip">스티커를 넣으면 여기에 모여요.</p>';
+    return;
+  }
+  box.innerHTML = S.stickers.map(function(k){
+    var name = k.type === 'image' ? '내 이미지' : ((STICKERS[k.type] || {}).label || '스티커');
+    var glyph = k.type === 'image' ? '🖼' : ((STICKERS[k.type] || {}).glyph || '✨');
+    return '<button class="list-row' + (S.sel && S.sel.kind === 'sticker' && S.sel.id === k.id ? ' sel' : '') + '" data-act="pick" data-kind="sticker" data-id="' + k.id + '">'
+      + '<span class="lr-main">' + glyph + ' ' + esc(name) + '</span>'
+      + '<span class="lr-sub">' + fmt(k.start) + '–' + fmt(k.end) + '</span></button>';
+  }).join('');
+}
+
+function renderClipList(){
+  var box = $('#clipList');
+  if(!box) return;
+  if(!S.clips.length){
+    box.innerHTML = '<p class="tip">영상이나 사진을 불러오면 여기에 순서대로 쌓여요.</p>';
+    return;
+  }
+  box.innerHTML = S.clips.map(function(c){
+    return '<button class="list-row' + (S.sel && S.sel.kind === 'clip' && S.sel.id === c.id ? ' sel' : '') + '" data-act="pick" data-kind="clip" data-id="' + c.id + '">'
+      + '<span class="lr-main">' + (c.kind === 'video' ? '🎞 ' : '🖼 ') + esc(c.name) + '</span>'
+      + '<span class="lr-sub">' + fmt(clipDur(c)) + ' · ' + (c.kind === 'video' ? ((c.speed || 1) + 'x') : '사진') + '</span></button>';
+  }).join('');
+}
+
+function renderBgmRow(){
+  var box = $('#bgmRow');
+  if(!box) return;
+  if(!S.bgm){
+    box.innerHTML = '<p class="tip">BGM을 올리면 영상 소리와 섞여서 저장돼요. (선택)</p>';
+    return;
+  }
+  var vol = (S.bgm.volume == null ? 0.6 : S.bgm.volume);
+  box.innerHTML = '<div class="bgm-row">'
+    + '<span class="bgm-name">🎵 ' + esc(S.bgm.name) + '</span>'
+    + '<button class="btn" data-act="bgm-remove" style="padding:5px 9px;font-size:11px">빼기</button>'
+    + '</div>'
+    + '<div class="range-row" style="margin-top:8px"><span>BGM 소리</span>'
+    + '<input type="range" id="bgmVol" min="0" max="1" step="0.05" value="' + vol + '">'
+    + '<span class="val">' + Math.round(vol * 100) + '%</span></div>';
+  var sl = $('#bgmVol');
+  if(sl){
+    sl.addEventListener('input', function(){
+      S.bgm.volume = parseFloat(sl.value);
+      setElVol(S.bgm.el, S.bgm.volume);
+      var v = sl.parentElement.querySelector('.val');
+      if(v) v.textContent = Math.round(S.bgm.volume * 100) + '%';
+    });
+  }
+}
+
+function renderPresets(){
+  var box = $('#presetCards');
+  if(!box) return;
+  box.innerHTML = PRESETS.map(function(p){
+    var bg = p.box !== 'transparent' ? p.box : '#1B1730';
+    var shadow = [];
+    if(p.outlineW > 0 && p.outline && p.outline !== 'transparent'){
+      var ow = Math.max(1, p.outlineW * 0.35);
+      shadow.push('-' + ow + 'px 0 0 ' + p.outline);
+      shadow.push(ow + 'px 0 0 ' + p.outline);
+      shadow.push('0 -' + ow + 'px 0 ' + p.outline);
+      shadow.push('0 ' + ow + 'px 0 ' + p.outline);
+    }
+    if(p.glow && p.glow !== 'transparent' && p.glowBlur) shadow.push('0 0 10px ' + p.glow);
+    var style = 'background:' + bg + ';color:' + p.color + ';';
+    if(shadow.length) style += 'text-shadow:' + shadow.join(',') + ';';
+    style += 'font-family:\'' + (p.font || 'Noto Sans KR') + '\',sans-serif;';
+    return '<button class="preset-card" data-act="preset" data-preset="' + p.id + '">'
+      + '<span class="pv" style="' + style + '">릴스 자막</span>'
+      + '<span class="pl">' + p.label + '</span></button>';
+  }).join('');
+}
+
+function renderFonts(){
+  var box = $('#fontChips');
+  if(!box) return;
+  var it = selItem();
+  var cur = (it && S.sel && S.sel.kind === 'sub' && it.style) ? it.style.font : DEFAULT_STYLE.font;
+  box.innerHTML = allFonts().map(function(f){
+    return '<button class="font-chip' + (f.name === cur ? ' on' : '') + '" data-act="font-pick" data-font="' + esc(f.name) + '"'
+      + ' style="font-family:\'' + esc(f.name) + '\',sans-serif">' + esc(f.name) + '</button>';
+  }).join('');
+}
+
+function renderPanels(){
+  renderSubList();
+  renderStickerList();
+  renderClipList();
+  renderBgmRow();
+  renderPresets();
+  renderFonts();
+}
+
+/* =========================================================
+   actions
+   ========================================================= */
+function addSub(){
+  if(!S.clips.length){ toast('먼저 사진이나 영상을 넣어주세요'); return; }
+  var T = total();
+  var start = clamp(S.time, 0, Math.max(0, T - 0.3));
+  var end = Math.min(start + 2.5, Math.max(T, start + 1));
+  var sub = {
+    id:uid(), text:'여기를 눌러 자막 입력',
+    start:start, end:end,
+    x:0.5, y:0.78,
+    style: Object.assign({}, DEFAULT_STYLE)
+  };
+  S.subs.push(sub);
+  S.subs.sort(function(a, b){ return a.start - b.start; });
+  renderPanels();
+  select('sub', sub.id);
+  setTimeout(function(){
+    var ta = $('#sheetBody textarea');
+    if(ta){ ta.focus(); ta.select(); }
+  }, 220);
+}
+
+function addSticker(type){
+  if(!S.clips.length){ toast('먼저 사진이나 영상을 넣어주세요'); return; }
+  if(!STICKERS[type]) return;
+  var T = total();
+  var start = clamp(S.time, 0, Math.max(0, T - 0.3));
+  var end = Math.min(start + 3, Math.max(T, start + 1));
+  var n = S.stickers.length;
+  var k = {
+    id:uid(), type:type, src:null, el:null,
+    x: 0.74 - (n % 3) * 0.24,
+    y: 0.22 + Math.floor(n / 3) * 0.18,
+    size: 12, rot: 0, opacity: 1,
+    color: STICKERS[type].color,
+    start: start, end: end
+  };
+  S.stickers.push(k);
+  renderPanels();
+  select('sticker', k.id);
+}
+
+function addStickerFile(file){
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function(){
+    var T = total();
+    var start = clamp(S.time, 0, Math.max(0, T - 0.3));
+    var k = {
+      id:uid(), type:'image', src:url, el:img,
+      x:0.72, y:0.3, size:22, rot:0, opacity:1,
+      start:start, end:Math.min(start + 3, Math.max(T, start + 1))
+    };
+    S.stickers.push(k);
+    renderPanels();
+    select('sticker', k.id);
+    toast('사진 스티커를 넣었어요');
+  };
+  img.onerror = function(){ toast('이 이미지는 열 수 없어요'); };
+  img.src = url;
+}
+
+function deleteSelected(){
+  if(!S.sel){ toast('지울 항목을 먼저 선택해 주세요'); return; }
+  var kind = S.sel.kind, id = S.sel.id;
+  if(kind === 'clip'){
+    for(var i = 0; i < S.clips.length; i++){
+      if(S.clips[i].id === id){
+        var c = S.clips[i];
+        if(c.kind === 'video' && c.el){
+          try{ c.el.pause(); }catch(e){}
+          try{ c.el.remove(); }catch(e){}
+        }
+        var used = S.clips.some(function(o){ return o !== c && o.src === c.src; });
+        if(!used && c.src && c.src.indexOf('blob:') === 0){
+          try{ URL.revokeObjectURL(c.src); }catch(e){}
+        }
+        S.clips.splice(i, 1);
+        break;
+      }
+    }
+  } else if(kind === 'sub'){
+    S.subs = S.subs.filter(function(o){ return o.id !== id; });
+  } else {
+    S.stickers = S.stickers.filter(function(o){ return o.id !== id; });
+  }
+  S.sel = null;
+  closeSheet();
+  S.time = clamp(S.time, 0, total());
+  draw();
+  renderTimeline();
+  renderPanels();
+  seek(S.time);
+  toast('삭제했어요');
+}
+
+function setSpeed(sp){
+  if(!S.sel || S.sel.kind !== 'clip'){ toast('속도를 바꿀 클립을 먼저 선택해 주세요'); return; }
+  var it = selItem();
+  if(!it) return;
+  if(it.kind !== 'video'){ toast('사진은 속도 대신 길이를 바꿔보세요'); return; }
+  it.speed = sp;
+  if(it.el){
+    try{ it.el.playbackRate = sp; }catch(e){}
+  }
+  renderTimeline();
+  renderPanels();
+  openSheet();
+  draw();
+}
+
+function splitAtPlayhead(){
+  var cur = clipAt(S.time);
+  if(!cur){ toast('나눌 위치에 재생바를 두세요'); return; }
+  var c = cur.clip;
+  var d = clipDur(c);
+  if(cur.local < 0.15 || d - cur.local < 0.15){
+    toast('클립 안쪽에서 나눌 수 있어요');
+    return;
+  }
+  if(c.kind === 'video'){
+    var srcSplit = c.trimStart + cur.local * (c.speed || 1);
+    var v2 = makeVideoEl(c.src);
+    waitMeta(v2).then(function(){
+      var second = {
+        id:uid(), kind:'video', name:c.name, src:c.src, el:v2,
+        trimStart:srcSplit, trimEnd:c.trimEnd, speed:c.speed || 1, thumb:c.thumb
+      };
+      c.trimEnd = srcSplit;
+      var idx = S.clips.indexOf(c);
+      S.clips.splice(idx + 1, 0, second);
+      renderTimeline();
+      select('clip', second.id);
+      toast('여기서 컷! ✂️');
+    }).catch(function(){
+      toast('나누지 못했어요');
+    });
+  } else {
+    var half = (c.dur || 3) / 2;
+    var secondImg = {
+      id:uid(), kind:'image', name:c.name, src:c.src, el:c.el,
+      thumb:c.thumb, dur:(c.dur || 3) - half
+    };
+    c.dur = half;
+    var idx2 = S.clips.indexOf(c);
+    S.clips.splice(idx2 + 1, 0, secondImg);
+    renderTimeline();
+    select('clip', secondImg.id);
+    toast('사진 길이를 반으로 나눴어요');
+  }
+}
+
+function applyPreset(id){
+  var p = null;
+  for(var i = 0; i < PRESETS.length; i++) if(PRESETS[i].id === id) p = PRESETS[i];
+  if(!p) return;
+  var base = {
+    preset: p.id, font: p.font, weight: nearestWeight(p.font, p.weight),
+    color: p.color, outline: p.outline, outlineW: p.outlineW,
+    box: p.box, radius: p.radius, glow: p.glow, glowBlur: p.glowBlur,
+    size: p.size, pad: p.pad, lineHeight: p.lineHeight,
+    opacity: 1, align: 'center'
+  };
+  var it = selItem();
+  if(it && S.sel && S.sel.kind === 'sub'){
+    var keep = { x: it.x, y: it.y };
+    it.style = Object.assign({}, DEFAULT_STYLE, base);
+    it.x = keep.x; it.y = keep.y;
+    openSheet();
+    draw();
+    toast(p.label + ' 적용!');
+  } else {
+    DEFAULT_STYLE = Object.assign({}, DEFAULT_STYLE, base);
+    toast('새 자막 기본 스타일: ' + p.label);
+  }
+  renderPanels();
+  renderTimeline();
+}
+
+function setAlign(a){
+  var it = selItem();
+  if(!it) return;
+  if(!it.style) it.style = Object.assign({}, DEFAULT_STYLE);
+  it.style.align = a;
+  draw();
+  openSheet();
+}
+
+function centerItem(){
+  var it = selItem();
+  if(!it) return;
+  it.x = 0.5;
+  draw();
+}
+
+function pickFont(name){
+  var it = selItem();
+  if(it && S.sel && S.sel.kind === 'sub'){
+    if(!it.style) it.style = Object.assign({}, DEFAULT_STYLE);
+    it.style.font = name;
+    it.style.weight = nearestWeight(name, it.style.weight || 700);
+    draw();
+    openSheet();
+    toast(name + ' 적용');
+  } else {
+    DEFAULT_STYLE.font = name;
+    DEFAULT_STYLE.weight = nearestWeight(name, DEFAULT_STYLE.weight || 700);
+    toast('새 자막 기본 글꼴: ' + name);
+  }
+  renderFonts();
+  if(document.fonts && document.fonts.load){
+    try{
+      document.fonts.load('700 40px "' + name + '"').then(function(){ draw(); }, function(){});
+    }catch(e){}
+  }
+}
+
+/* =========================================================
+   audio / fonts / project
+   ========================================================= */
+function loadBgm(file){
+  if(S.bgm){
+    try{ S.bgm.el.pause(); S.bgm.el.remove(); }catch(e){}
+    if(S.bgm.src && S.bgm.src.indexOf('blob:') === 0){
+      try{ URL.revokeObjectURL(S.bgm.src); }catch(e){}
+    }
+  }
+  var url = URL.createObjectURL(file);
+  var a = document.createElement('audio');
+  a.preload = 'auto';
+  a.loop = true;
+  a.src = url;
+  mediaHolder.appendChild(a);
+  a.addEventListener('error', function(){ toast('이 오디오 파일은 열 수 없어요'); });
+  S.bgm = { name:file.name, src:url, el:a, volume:0.6 };
+  setElVol(a, 0.6);
+  if(AC) routeEl(a, 0.6);
+  renderPanels();
+  toast('BGM을 넣었어요 🎵');
+}
+
+function removeBgm(){
+  if(!S.bgm) return;
+  try{ S.bgm.el.pause(); S.bgm.el.remove(); }catch(e){}
+  if(S.bgm.src && S.bgm.src.indexOf('blob:') === 0){
+    try{ URL.revokeObjectURL(S.bgm.src); }catch(e){}
+  }
+  S.bgm = null;
+  renderPanels();
+}
+
+function loadFontFile(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    var name = (file.name || 'My Font').replace(/\.[^.]+$/, '').replace(/["'\\<>]/g, '').slice(0, 24) || 'My Font';
+    try{
+      var ff = new FontFace(name, reader.result);
+      ff.load().then(function(loaded){
+        document.fonts.add(loaded);
+        customFonts.push({ name:name, file:file.name });
+        renderFonts();
+        var it = selItem();
+        if(it && S.sel && S.sel.kind === 'sub'){
+          if(!it.style) it.style = Object.assign({}, DEFAULT_STYLE);
+          it.style.font = name;
+          it.style.weight = 400;
+          openSheet();
+          draw();
+        }
+        toast('폰트 "' + name + '" 추가 완료');
+      }).catch(function(){ toast('폰트를 읽지 못했어요'); });
+    }catch(e){
+      toast('지원하지 않는 폰트 형식이에요');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function safeName(){
+  return (S.name || '릴스').replace(/[\\/:*?"<>|\n\r]+/g, '').trim().slice(0, 40) || '릴스';
+}
+
+function downloadBlob(blob, name){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){
+    try{ a.remove(); }catch(e){}
+    URL.revokeObjectURL(url);
+  }, 15000);
+}
+
+function fetchAsDataURL(src){
+  if(!src) return Promise.reject(new Error('no src'));
+  if(src.indexOf('data:') === 0) return Promise.resolve(src);
+  return fetch(src).then(function(r){ return r.blob(); }).then(function(b){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onload = function(){ resolve(fr.result); };
+      fr.onerror = function(){ reject(fr.error); };
+      fr.readAsDataURL(b);
+    });
+  });
+}
+
+function saveProject(){
+  if(!S.clips.length && !S.subs.length){
+    toast('저장할 내용이 없어요');
+    return;
+  }
+  var CAP = 45 * 1024 * 1024;
+  var used = 0, skipped = 0;
+  var data = {
+    app:'reels-studio', v:1,
+    name:S.name, theme:S.theme, origVolume:S.origVolume,
+    savedAt:new Date().toISOString(),
+    clips: S.clips.map(function(c){
+      return { id:c.id, kind:c.kind, name:c.name, trimStart:c.trimStart, trimEnd:c.trimEnd, dur:c.dur, speed:c.speed, src:'' };
+    }),
+    subs: JSON.parse(JSON.stringify(S.subs)),
+    stickers: S.stickers.map(function(k){
+      return { id:k.id, type:k.type, x:k.x, y:k.y, size:k.size, rot:k.rot, opacity:k.opacity, color:k.color, start:k.start, end:k.end, src:'' };
+    }),
+    bgm: S.bgm ? { name:S.bgm.name, volume:S.bgm.volume, src:'' } : null
+  };
+
+  var jobs = [];
+  S.clips.forEach(function(c, i){
+    jobs.push(fetchAsDataURL(c.src).then(function(d){
+      var size = d.length * 0.75;
+      if(size > CAP - used){ skipped += 1; return; }
+      used += size;
+      data.clips[i].src = d;
+    }).catch(function(){ skipped += 1; }));
+  });
+  S.stickers.forEach(function(k, i){
+    if(k.type !== 'image' || !k.src) return;
+    jobs.push(fetchAsDataURL(k.src).then(function(d){
+      var size = d.length * 0.75;
+      if(size > CAP - used){ skipped += 1; return; }
+      used += size;
+      data.stickers[i].src = d;
+    }).catch(function(){ skipped += 1; }));
+  });
+  if(S.bgm){
+    jobs.push(fetchAsDataURL(S.bgm.src).then(function(d){
+      var size = d.length * 0.75;
+      if(size > CAP - used){ skipped += 1; return; }
+      used += size;
+      data.bgm.src = d;
+    }).catch(function(){ skipped += 1; }));
+  }
+
+  toast('프로젝트를 담는 중…');
+  Promise.all(jobs).then(function(){
+    var blob = new Blob([JSON.stringify(data)], { type:'application/json' });
+    downloadBlob(blob, safeName() + '.reels.json');
+    toast(skipped
+      ? (skipped + '개 미디어는 용량이 커서 백업에서 빠졌어요')
+      : 'JSON으로 저장했어요 · 나중에 백업 열기로 불러와요');
+  }).catch(function(){
+    toast('저장하지 못했어요');
+  });
+}
+
+function loadProjectFile(file){
+  var fr = new FileReader();
+  fr.onload = function(){
+    try{
+      var d = JSON.parse(fr.result);
+      if(!d || d.app !== 'reels-studio') throw new Error('not a project');
+      restoreProject(d);
+    }catch(e){
+      console.error(e);
+      toast('이 파일은 릴스 스튜디오 백업이 아니에요');
+    }
+  };
+  fr.onerror = function(){ toast('파일을 읽지 못했어요'); };
+  fr.readAsText(file);
+}
+
+function restoreProject(d){
+  clearAll(true);
+  S.name = d.name || '내 릴스';
+  var pn = $('#projectName');
+  if(pn) pn.value = S.name;
+  setTheme(d.theme === 'dark' ? 'dark' : 'light');
+  S.origVolume = (typeof d.origVolume === 'number') ? d.origVolume : 1;
+  var ov = $('#origVol');
+  if(ov){
+    ov.value = String(S.origVolume);
+    var ovv = $('#origVolVal');
+    if(ovv) ovv.textContent = Math.round(S.origVolume * 100) + '%';
+  }
+  S.subs = (d.subs || []).map(function(s){
+    var o = Object.assign({}, s);
+    o.style = Object.assign({}, DEFAULT_STYLE, s.style || {});
+    return o;
+  });
+
+  var chain = Promise.resolve();
+  (d.clips || []).forEach(function(cc){
+    chain = chain.then(function(){
+      if(!cc.src) return;
+      if(cc.kind === 'image'){
+        return new Promise(function(resolve){
+          var img = new Image();
+          img.onload = function(){
+            S.clips.push({
+              id:cc.id || uid(), kind:'image', name:cc.name || '사진',
+              src:cc.src, el:img, thumb:cc.src, dur:cc.dur || 3
+            });
+            resolve();
+          };
+          img.onerror = function(){ resolve(); };
+          img.src = cc.src;
+        });
+      }
+      var v = makeVideoEl(cc.src);
+      return waitMeta(v).then(function(){
+        var clip = {
+          id:cc.id || uid(), kind:'video', name:cc.name || '영상',
+          src:cc.src, el:v, trimStart:cc.trimStart || 0,
+          trimEnd:cc.trimEnd || v.duration, speed:cc.speed || 1, thumb:''
+        };
+        S.clips.push(clip);
+        captureThumb(v, clip);
+        try{ v.currentTime = Math.min(0.06, (clip.trimStart || 0) + 0.02); }catch(e){}
+      }).catch(function(){});
+    });
+  });
+
+  chain.then(function(){
+    S.stickers = (d.stickers || []).map(function(k){
+      var o = {
+        id:k.id || uid(), type:k.type, x:k.x, y:k.y, size:k.size,
+        rot:k.rot, opacity:k.opacity, color:k.color, start:k.start, end:k.end
+      };
+      if(k.type === 'image' && k.src){
+        o.src = k.src;
+        var im = new Image();
+        im.src = k.src;
+        o.el = im;
+      }
+      return o;
+    });
+    if(d.bgm && d.bgm.src){
+      var a = document.createElement('audio');
+      a.preload = 'auto';
+      a.loop = true;
+      a.src = d.bgm.src;
+      mediaHolder.appendChild(a);
+      S.bgm = { name:d.bgm.name || 'BGM', src:d.bgm.src, el:a, volume:(d.bgm.volume == null ? 0.6 : d.bgm.volume) };
+      setElVol(a, S.bgm.volume);
+    }
+    S.time = 0;
+    S.sel = null;
+    closeSheet();
+    draw();
+    renderTimeline();
+    renderPanels();
+    seek(0);
+    toast('백업을 열었어요 ✨');
+  }).catch(function(err){
+    console.error(err);
+    toast('백업을 완전히 열지 못했어요');
+  });
+}
+
+function clearAll(silent){
+  stopPlayback();
+  S.clips.forEach(function(c){
+    if(c.kind === 'video' && c.el){
+      try{ c.el.pause(); c.el.remove(); }catch(e){}
+    }
+    if(c.src && c.src.indexOf('blob:') === 0){
+      try{ URL.revokeObjectURL(c.src); }catch(e){}
+    }
+  });
+  S.clips = [];
+  S.subs = [];
+  S.stickers = [];
+  if(S.bgm){
+    try{ S.bgm.el.pause(); S.bgm.el.remove(); }catch(e){}
+    if(S.bgm.src && S.bgm.src.indexOf('blob:') === 0){
+      try{ URL.revokeObjectURL(S.bgm.src); }catch(e){}
+    }
+    S.bgm = null;
+  }
+  S.sel = null;
+  S.time = 0;
+  S.playing = false;
+  if(!silent){
+    closeSheet();
+    draw();
+    renderTimeline();
+    renderPanels();
+    updateTransport();
+    toast('전부 지웠어요');
+  }
+}
+
+/* =========================================================
+   export
+   ========================================================= */
+var exportState = { rec:null, chunks:[], mime:'', cancelled:false, failed:false, stream:null, url:null };
+
+function pickMime(){
+  var list = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1',
+    'video/mp4',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ];
+  var R = window.MediaRecorder;
+  if(!R || !R.isTypeSupported) return '';
+  for(var i = 0; i < list.length; i++){
+    try{ if(R.isTypeSupported(list[i])) return list[i]; }catch(e){}
+  }
+  return '';
+}
+
+function showExport(){
+  var ov = $('#exportOverlay');
+  if(!ov) return;
+  ov.hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#exportIco').textContent = '🎬';
+  $('#exportTitle').textContent = '릴스를 만드는 중…';
+  $('#exportSub').textContent = '영상 길이만큼 실제로 재생하면서 저장해요. 화면을 켜두고 기다려 주세요.';
+  $('#exportBar').style.width = '0%';
+  $('#exportPct').textContent = '0%';
+  $('#exportActions').hidden = false;
+  $('#exportResult').hidden = true;
+}
+
+function updateExportUI(){
+  var T = Math.max(total(), 0.001);
+  var p = clamp(S.time / T, 0, 1);
+  var pct = Math.round(p * 100);
+  var bar = $('#exportBar');
+  var label = $('#exportPct');
+  if(bar) bar.style.width = pct + '%';
+  if(label) label.textContent = pct + '% · ' + fmt(S.time) + ' / ' + fmt(T);
+}
+
+function closeExport(){
+  var ov = $('#exportOverlay');
+  if(ov) ov.hidden = true;
+  var v = $('#exportVideo');
+  if(v && !v.paused){
+    try{ v.pause(); }catch(e){}
+  }
+  document.body.style.overflow = '';
+}
+
+function stamp(){
+  var d = new Date();
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes());
+}
+
+function showExportResult(blob, mime){
+  var ext = mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+  var name = safeName() + '_' + stamp() + '.' + ext;
+  if(exportState.url){
+    try{ URL.revokeObjectURL(exportState.url); }catch(e){}
+  }
+  exportState.url = URL.createObjectURL(blob);
+  var vid = $('#exportVideo');
+  vid.src = exportState.url;
+  var a = $('#downloadLink');
+  a.href = exportState.url;
+  a.download = name;
+  var sizeTxt = blob.size >= 1048576 ? (blob.size / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(blob.size / 1024)) + 'KB';
+  a.textContent = '📥 저장하기 · ' + sizeTxt + ' · ' + ext.toUpperCase();
+  var opus = /mp4/i.test(mime) && /opus/i.test(mime);
+  $('#exportIco').textContent = '🎉';
+  $('#exportTitle').textContent = '완성!';
+  $('#exportSub').textContent = (ext === 'mp4'
+    ? (opus
+        ? 'MP4로 저장했어요. 오디오는 Opus로 들어가요. 인스타그램에서 소리가 안 나오면 아이폰(Safari)에서 한 번 더 저장해 주세요.'
+        : 'MP4 완성! 아래 버튼으로 저장하거나 영상을 길게 눌러 저장해요.')
+    : '이 브라우저는 WebM으로 저장돼요. 갤러리·인스타에 올릴 때는 Safari에서 MP4로 저장하는 걸 추천해요.')
+    + '\n파일: ' + name;
+  $('#exportBar').style.width = '100%';
+  $('#exportPct').textContent = '100%';
+  $('#exportActions').hidden = true;
+  $('#exportResult').hidden = false;
+  S.exporting = false;
+}
+
+function exportFail(err){
+  exportState.cancelled = true;
+  exportState.failed = true;
+  S.exporting = false;
+  stopPlayback();
+  var rec = exportState.rec;
+  if(rec && rec.state !== 'inactive'){
+    try{ rec.stop(); }catch(e){ closeExport(); }
+  } else {
+    closeExport();
+  }
+  toast('내보내기가 실패했어요: ' + ((err && err.message) ? err.message : '알 수 없는 오류'));
+  console.error(err);
+}
+
+function startExport(){
+  if(S.exporting) return;
+  if(!S.clips.length){ toast('먼저 사진이나 영상을 불러와 주세요'); return; }
+  if(total() < 0.3){ toast('영상이 너무 짧아요'); return; }
+  if(!window.MediaRecorder || typeof canvas.captureStream !== 'function'){
+    toast('이 브라우저는 영상 내보내기를 지원하지 않아요. 최신 크롬이나 사파리에서 해주세요.');
+    return;
+  }
+  S.exporting = true;
+  stopPlayback();
+  select(null);
+  closeExport();
+  try{
+    ensureAudio().catch(function(){});
+    if(!AC) throw new Error('오디오를 준비하지 못했어요');
+    S.time = 0;
+    S.sel = null;
+    draw();
+    showExport();
+    updateExportUI();
+
+      exportState.cancelled = false;
+      exportState.failed = false;
+      exportState.chunks = [];
+
+      var mime = pickMime();
+      exportState.mime = mime || 'video/webm';
+
+      var stream = canvas.captureStream(30);
+      exportState.stream = stream;
+
+      if(recDest){
+        try{ master.disconnect(recDest); }catch(e){}
+        recDest = null;
+      }
+      recDest = AC.createMediaStreamDestination();
+      master.connect(recDest);
+      var at = recDest.stream.getAudioTracks();
+      for(var i = 0; i < at.length; i++) stream.addTrack(at[i]);
+
+      S.clips.forEach(function(c){
+        if(c.kind === 'video' && c.el){
+          routeEl(c.el, S.origVolume);
+          setElVol(c.el, S.origVolume);
+        }
+      });
+      if(S.bgm && S.bgm.el){
+        routeEl(S.bgm.el, S.bgm.volume);
+        setElVol(S.bgm.el, S.bgm.volume);
+      }
+
+      var opts = { videoBitsPerSecond: 6000000 };
+      if(mime) opts.mimeType = mime;
+      var rec;
+      try{
+        rec = new MediaRecorder(stream, opts);
+      }catch(e){
+        rec = new MediaRecorder(stream);
+        exportState.mime = rec.mimeType || 'video/webm';
+      }
+      exportState.rec = rec;
+
+      rec.ondataavailable = function(ev){
+        if(ev.data && ev.data.size) exportState.chunks.push(ev.data);
+      };
+      rec.onerror = function(ev){
+        exportFail((ev && ev.error) ? ev.error : new Error('녹화 오류'));
+      };
+      rec.onstop = function(){
+        var st = exportState;
+        var realMime = (st.rec && st.rec.mimeType) || st.mime || 'video/webm';
+        var blob = new Blob(st.chunks, { type:realMime });
+        st.chunks = [];
+        if(st.stream){
+          st.stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+          st.stream = null;
+        }
+        st.rec = null;
+        if(st.cancelled){
+          var failed = st.failed;
+          st.cancelled = false;
+          st.failed = false;
+          S.exporting = false;
+          closeExport();
+          if(!failed) toast('내보내기를 취소했어요');
+          return;
+        }
+        if(!blob || blob.size < 800){
+          exportFail(new Error('영상 데이터가 비어 있어요'));
+          return;
+        }
+        showExportResult(blob, realMime);
+      };
+
+      rec.start(200);
+
+      S.playing = true;
+      lastTs = 0;
+      syncMedia(0);
+      if(S.bgm && S.bgm.el){
+        try{ S.bgm.el.currentTime = 0; }catch(e){}
+        var ap = S.bgm.el.play();
+        if(ap && ap.catch) ap.catch(function(){});
+      }
+      rafId = requestAnimationFrame(tick);
+  }catch(err){
+    exportFail(err);
+  }
+}
+
+function cancelExport(){
+  exportState.cancelled = true;
+  S.exporting = false;
+  stopPlayback();
+  var rec = exportState.rec;
+  if(rec && rec.state !== 'inactive'){
+    try{ rec.stop(); }catch(e){ closeExport(); }
+  } else {
+    closeExport();
+  }
+}
+
+/* =========================================================
+   events
+   ========================================================= */
+function setTheme(t){
+  S.theme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  var b = $('#btnTheme');
+  if(b) b.textContent = t === 'dark' ? '💜' : '🌙';
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', t === 'dark' ? '#121218' : '#F7F3FF');
+}
+
+function switchTab(name){
+  var dock = $('#dock');
+  var active = $('#tabs .tab.active');
+  var sameTab = active && active.getAttribute('data-tab') === name;
+  var wasOpen = dock && dock.classList.contains('open');
+  $$('#tabs .tab').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-tab') === name);
+  });
+  var cap = name.charAt(0).toUpperCase() + name.slice(1);
+  $$('.panel').forEach(function(p){
+    p.classList.toggle('active', p.id === 'panel' + cap);
+  });
+  renderPanels();
+  if(dock){
+    if(wasOpen && sameTab) dock.classList.remove('open');
+    else dock.classList.add('open');
+  }
+  if(dock && !$('#sheet').hidden){
+    $('#sheet').hidden = true;
+    dock.classList.remove('hide');
+  }
+  syncDockPadding();
+}
+
+function onSheetInput(e){
+  var el = e.target;
+  var it = selItem();
+  if(!it) return;
+  var v = el.type === 'checkbox' ? el.checked : el.value;
+  var changedText = false;
+
+  if(el.hasAttribute('data-f')){
+    var f = el.getAttribute('data-f');
+    if(el.hasAttribute('data-num')) v = parseFloat(v);
+    if(f === 'start' || f === 'end'){
+      if(isNaN(v)) return;
+      if(f === 'start') it.start = clamp(v, 0, Math.max(0, it.end - 0.2));
+      else it.end = clamp(v, it.start + 0.2, Math.max(total() || 999, it.start + 0.2));
+      el.value = String(round1(it[f]));
+    } else if(f === 'trimStart'){
+      if(isNaN(v)) return;
+      it.trimStart = clamp(v, 0, Math.max(0, it.trimEnd - 0.2));
+      el.value = String(round1(it.trimStart));
+    } else if(f === 'trimEnd'){
+      if(isNaN(v)) return;
+      var maxEnd = (it.el && isFinite(it.el.duration)) ? it.el.duration : 9999;
+      it.trimEnd = clamp(v, it.trimStart + 0.2, maxEnd);
+      el.value = String(round1(it.trimEnd));
+    } else if(f === 'dur'){
+      if(isNaN(v)) return;
+      it.dur = clamp(v, 0.5, 15);
+    } else if(f === 'size' || f === 'rot' || f === 'opacity'){
+      if(isNaN(v)) return;
+      it[f] = v;
+    } else {
+      it[f] = v;
+      if(f === 'text') changedText = true;
+    }
+  }
+
+  if(el.hasAttribute('data-sf')){
+    if(!it.style) it.style = Object.assign({}, DEFAULT_STYLE);
+    var sf = el.getAttribute('data-sf');
+    if(el.hasAttribute('data-num')) v = parseFloat(v);
+    it.style[sf] = v;
+    if(sf === 'font'){
+      it.style.weight = nearestWeight(v, it.style.weight || 700);
+      try{ document.fonts.load('700 40px "' + v + '"').then(function(){ draw(); }, function(){}); }catch(err){}
+    }
+    if(sf === 'box'){
+      it.style._box = v;
+      var cb = $('#sheetBody [data-boxon]');
+      if(cb) cb.checked = true;
+    }
+  }
+
+  if(el.hasAttribute('data-boxon')){
+    if(!it.style) it.style = Object.assign({}, DEFAULT_STYLE);
+    if(el.checked){
+      it.style.box = it.style._box || '#FFFFFF';
+    } else {
+      it.style._box = it.style.box;
+      it.style.box = 'transparent';
+    }
+  }
+
+  if(el.type === 'range'){
+    var span = el.parentElement.querySelector('.val');
+    if(span) span.textContent = valText(parseFloat(el.value), el.getAttribute('data-unit') || '');
+  }
+
+  draw();
+  renderTimeline();
+  if(changedText) renderSubList();
+  if(el.tagName !== 'TEXTAREA' && el.type !== 'range') renderPanels();
+}
+
+function bindEvents(){
+  document.addEventListener('click', function(e){
+    var a = e.target.closest ? e.target.closest('[data-act]') : null;
+    if(!a) return;
+    var act = a.getAttribute('data-act');
+    if(act === 'theme'){ setTheme(S.theme === 'dark' ? 'light' : 'dark'); return; }
+    if(act === 'play'){ togglePlay(); return; }
+    if(act === 'import'){ e.preventDefault(); $('#fileMedia').click(); return; }
+    if(act === 'export'){ startExport(); return; }
+    if(act === 'save-json'){ saveProject(); return; }
+    if(act === 'open-backup'){ $('#fileBackup').click(); return; }
+    if(act === 'split'){ splitAtPlayhead(); return; }
+    if(act === 'del-item'){ deleteSelected(); return; }
+    if(act === 'speed'){ setSpeed(parseFloat(a.getAttribute('data-speed'))); return; }
+    if(act === 'add-sub'){ addSub(); return; }
+    if(act === 'add-sticker'){ addSticker(a.getAttribute('data-type')); return; }
+    if(act === 'upload-sticker'){ $('#fileSticker').click(); return; }
+    if(act === 'upload-font'){ $('#fileFont').click(); return; }
+    if(act === 'upload-bgm'){ $('#fileBgm').click(); return; }
+    if(act === 'tab'){ switchTab(a.getAttribute('data-tab')); return; }
+    if(act === 'pick'){ select(a.getAttribute('data-kind'), a.getAttribute('data-id')); return; }
+    if(act === 'preset'){ applyPreset(a.getAttribute('data-preset')); return; }
+    if(act === 'align'){ setAlign(a.getAttribute('data-align')); return; }
+    if(act === 'center-item'){ centerItem(); return; }
+    if(act === 'font-pick'){ pickFont(a.getAttribute('data-font')); return; }
+    if(act === 'bgm-remove'){ removeBgm(); return; }
+    if(act === 'close-sheet'){ select(null); return; }
+    if(act === 'cancel-export'){ cancelExport(); return; }
+    if(act === 'close-export'){ closeExport(); return; }
+    if(act === 'clear-all'){
+      if(window.confirm('영상·자막·스티커를 전부 지울까요?')){
+        clearAll(false);
+      }
+      return;
+    }
+  });
+
+  var pn = $('#projectName');
+  if(pn){
+    pn.addEventListener('input', function(){ S.name = pn.value || '내 릴스'; });
+  }
+
+  var scrub = $('#scrub');
+  if(scrub){
+    scrub.addEventListener('input', function(){
+      scrubbing = true;
+      seek(parseFloat(scrub.value));
+    });
+    scrub.addEventListener('change', function(){ scrubbing = false; });
+    scrub.addEventListener('pointerup', function(){ scrubbing = false; });
+  }
+
+  var ov = $('#origVol');
+  if(ov){
+    ov.addEventListener('input', function(){
+      S.origVolume = parseFloat(ov.value);
+      var v = $('#origVolVal');
+      if(v) v.textContent = Math.round(S.origVolume * 100) + '%';
+      applyVolumes();
+    });
+  }
+
+  var fm = $('#fileMedia');
+  if(fm) fm.addEventListener('change', function(e){ addFiles(e.target.files); e.target.value = ''; });
+
+  var fs = $('#fileSticker');
+  if(fs) fs.addEventListener('change', function(e){
+    if(e.target.files && e.target.files[0]) addStickerFile(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  var fb = $('#fileBgm');
+  if(fb) fb.addEventListener('change', function(e){
+    if(e.target.files && e.target.files[0]) loadBgm(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  var ff = $('#fileFont');
+  if(ff) ff.addEventListener('change', function(e){
+    if(e.target.files && e.target.files[0]) loadFontFile(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  var fbk = $('#fileBackup');
+  if(fbk) fbk.addEventListener('change', function(e){
+    if(e.target.files && e.target.files[0]) loadProjectFile(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  var sheetBody = $('#sheetBody');
+  if(sheetBody){
+    sheetBody.addEventListener('input', onSheetInput);
+    sheetBody.addEventListener('change', function(){
+      draw();
+      renderTimeline();
+      renderPanels();
+    });
+  }
+
+  var lanes = $('#lanes');
+  var laneScrub = false;
+  function seekFromEvent(e){
+    var r = lanes.getBoundingClientRect();
+    var ratio = clamp((e.clientX - r.left) / r.width, 0, 1);
+    seek(ratio * total());
+  }
+  if(lanes){
+    lanes.addEventListener('pointerdown', function(e){
+      if(S.exporting) return;
+      var item = e.target.closest('[data-item]');
+      if(item){
+        select(item.getAttribute('data-kind'), item.getAttribute('data-id'));
+        var lr = lanes.getBoundingClientRect();
+        var ratio = clamp((e.clientX - lr.left) / lr.width, 0, 1);
+        seek(ratio * total());
+        return;
+      }
+      laneScrub = true;
+      try{ lanes.setPointerCapture(e.pointerId); }catch(err){}
+      seekFromEvent(e);
+    });
+    lanes.addEventListener('pointermove', function(e){
+      if(!laneScrub) return;
+      seekFromEvent(e);
+    });
+    lanes.addEventListener('pointerup', function(){ laneScrub = false; });
+    lanes.addEventListener('pointercancel', function(){ laneScrub = false; });
+  }
+
+  var stage = $('#stage');
+  if(stage){
+    ['dragenter', 'dragover'].forEach(function(ev){
+      stage.addEventListener(ev, function(e){ e.preventDefault(); });
+    });
+    stage.addEventListener('drop', function(e){
+      e.preventDefault();
+      if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){
+        addFiles(e.dataTransfer.files);
+      }
+    });
+  }
+
+  document.addEventListener('keydown', function(e){
+    var tag = (e.target.tagName || '').toLowerCase();
+    if(tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if(S.exporting) return;
+    if(e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+    else if(e.key === 'ArrowRight'){ e.preventDefault(); seek(S.time + (e.shiftKey ? 1 : 0.1)); }
+    else if(e.key === 'ArrowLeft'){ e.preventDefault(); seek(S.time - (e.shiftKey ? 1 : 0.1)); }
+    else if((e.key === 'Delete' || e.key === 'Backspace') && S.sel){
+      e.preventDefault();
+      deleteSelected();
+    }
+  });
+
+  window.addEventListener('beforeunload', function(){
+    stopPlayback();
+  });
+}
+
+function preloadFonts(){
+  if(!document.fonts || !document.fonts.load) return;
+  FONTS.forEach(function(f){
+    var w = f.weights[f.weights.length - 1];
+    try{
+      document.fonts.load(w + ' 40px "' + f.name + '"').then(function(){ draw(); }, function(){});
+    }catch(e){}
+  });
+}
+
+function boot(){
+  mediaHolder = $('#mediaHolder');
+  initCanvas();
+  bindEvents();
+  setTheme('light');
+  var pn = $('#projectName');
+  if(pn) pn.value = S.name;
+  bindCanvasPointer();
+  renderPanels();
+  renderTimeline();
+  updateTransport();
+  draw();
+  syncDockPadding();
+  if(window.ResizeObserver){
+    try{ new ResizeObserver(function(){ syncDockPadding(); }).observe($('#dock')); }catch(e){}
+  }
+  window.addEventListener('resize', syncDockPadding);
+  preloadFonts();
+}
+
+boot();
+
+})();
+</script>
+</body>
+</html>
