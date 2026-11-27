@@ -5,8 +5,14 @@
 
 ## 여는 법
 
-- 휴대폰/PC 브라우저에서 `index.html`을 열면 바로 동작합니다.
-- GitHub Pages 배포: 이 폴더의 `index.html`을 저장소 루트(또는 `/reels/`)에 올리고 Pages를 켜면 끝.
+- 바로 쓰는 주소: **https://a01055776682-afk.github.io/reels-studio/**
+- 휴대폰/PC 브라우저에서 `index.html`을 열어도 바로 동작합니다.
+
+## 배포 메모
+
+- 이 저장소는 GitHub Pages로 `main`과 같은 내용의 **`gh-pages` 브랜치**에서 배포됩니다. (Pages 설정을 앱 권한으로 바꾸지 못해 이렇게 켜졌습니다.)
+- 그래서 파일을 고칠 때는 `main`과 `gh-pages` 두 브랜치에 같이 올려야 사이트에 반영됩니다.
+- Pages 설정에서 Source를 `main` / `(root)`로 바꾸면 `main`만 고쳐도 되고, `gh-pages` 브랜치는 지워도 됩니다.
 
 ## 기능
 
