@@ -527,7 +527,7 @@ var COLOR_DEFAULT = { brightness:100, contrast:100, saturation:100, warmth:0, pr
 var COLOR_PRESETS = [
   { id:'orig',   label:'원본',       emo:'🎞', desc:'보정 없이 그대로', brightness:100, contrast:100, saturation:100, warmth:0,
     sw:'linear-gradient(135deg,#C7D2E0,#8C9AB0)' },
-  { id:'water',  label:'물속 맑게',  emo:'🐠', desc:'뿌연 청록 걷어내기', brightness:106, contrast:120, saturation:152, warmth:28,
+  { id:'water',  label:'물속 맑게',  emo:'🐠', desc:'뿌연 청록 걷어내기', brightness:105, contrast:130, saturation:168, warmth:30,
     sw:'linear-gradient(135deg,#0A4568,#1FA79A 52%,#FFC98A)' },
   { id:'travel', label:'쨍한 여행',  emo:'☀️', desc:'밝고 또렷하게', brightness:110, contrast:124, saturation:134, warmth:10,
     sw:'linear-gradient(135deg,#2FA8FF,#FFD84D 58%,#FF7A45)' },
@@ -1109,6 +1109,9 @@ function round2(v){ return Math.round(v * 100) / 100; }
 function canvasFilterOK(){
   if(_filterOK !== null) return _filterOK;
   try{
+    if(/[?&]pixelgrad(e)?=1/.test(location.search)){
+      return (_filterOK = false);
+    }
     var t = document.createElement('canvas').getContext('2d');
     if(!t) return (_filterOK = false);
     t.filter = 'brightness(1.1)';
